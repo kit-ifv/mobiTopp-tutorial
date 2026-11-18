@@ -4,7 +4,8 @@
 \section{mobiTopp installieren}
 \label{sec:install}
 
-In diesem Abschnitt wird zunächst notwendige und hilfreiche Software sowie die Installation eines mobiTopp Beispiel-Modells vorgestellt. Nach der Installation dieser Programme, kann entsprechend dem in \cref{sec:first_steps} beschriebenen Vorgehen eine erste \emph{mobiTopp} Simulation ausgeführt und anschließend ausgewertet werden.
+In diesem Abschnitt wird zunächst notwendige und hilfreiche Software sowie die Installation eines mobiTopp Beispiel-Modells vorgestellt.
+Nach der Installation dieser Programme, kann entsprechend dem in \cref{sec:first_steps} beschriebenen Vorgehen eine erste \emph{mobiTopp} Simulation ausgeführt und anschließend ausgewertet werden.
 
 \subsection{Systemanforderungen}
 \label{sec:requirements}
@@ -19,7 +20,8 @@ Um mobiTopp ausführen zu können, muss der Rechner einige Ressourcen zur Verfü
 \subsection{Notwendige Software}
 \label{sec:req_software}
 
-\emph{mobiTopp} wird in Kotlin entwickelt (eine Java-kompatiblen Sprache), daher muss zunächst eine Java-Umgebung (JDK Version 25) installiert werden. Das Tutorial-Projekt ist in \code{build.gradle.kts} auf Java 25 konfiguriert (\code{jvmToolchain(25)}); ältere Java-Versionen (z.B. das früher verwendete Java 21) reichen nicht mehr aus.
+\emph{mobiTopp} wird in Kotlin entwickelt (eine Java-kompatiblen Sprache), daher muss zunächst eine Java-Umgebung (JDK Version 25) installiert werden.
+Das Tutorial-Projekt ist in \code{build.gradle.kts} auf Java 25 konfiguriert (\code{jvmToolchain(25)}); ältere Java-Versionen (z.B. das früher verwendete Java 21) reichen nicht mehr aus.
 Im Archiv von \doclink{https://adoptium.net/de/temurin/releases?version=25&os=any&arch=any}{Adoptium} wird Java 25 für verschiedene Betriebssysteme angeboten. Für Windows Rechner (64 bit) bietet sich die Version \doclink{https://adoptium.net/download?link=https\%3A\%2F\%2Fgithub.com\%2Fadoptium\%2Ftemurin25-binaries\%2Freleases\%2Fdownload\%2Fjdk-25.0.5\%252B8\%2FOpenJDK25U-jdk_x64_windows_hotspot_25.0.5_8.msi&vendor=Adoptium&checksum=e1d3c94032579dc16af9abb311f4552ba271466b74c8767e8ce39585a4c64d40}{OpenJDK Version 25} an (MSI-Installationsprogramm). Alternativ kann ein JDK 25 auch direkt in IntelliJ heruntergeladen werden (\menu{File,Project Structure,SDKs}). Falls eine ältere Version von Java auf dem Computer installiert ist, sollte diese vor der Neuinstallation entfernt werden.
 
 
@@ -30,7 +32,9 @@ Schritte zur Installation:
     \item Ob die Java Installation erfolgreich war, kann einfach verifiziert werden:\\
     \faWindows + \keys{R} $\rightarrow$ "\code{cmd.exe}" + \keys{\return} $\rightarrow$  "\code{java -version}" + \keys{\return}
     
-    Diese Eingabefolge öffnet ein Windows Kommandozeile (CMD) und ruft darin die installierte Java-Version ab. \cref{listing:java_version} zeigt eine Beispielhafte Ausgabe bei erfolgreicher installation. Bei einer Ausgabe wie in \cref{listing:java_version_fail} war die Installation nicht erfolgreich.
+    Diese Eingabefolge öffnet ein Windows Kommandozeile (CMD) und ruft darin die installierte Java-Version ab.
+    \cref{listing:java_version} zeigt eine Beispielhafte Ausgabe bei erfolgreicher installation.
+    Bei einer Ausgabe wie in \cref{listing:java_version_fail} war die Installation nicht erfolgreich.
 \end{itemize}
 
 \begin{listing}[ht]
@@ -58,16 +62,22 @@ konnte nicht gefunden werden.
 \subsection{Hilfreiche Software}
 \label{sec:useful_software}
 
-Neben Java kann einige weitere Software installiert werden, die zwar nicht notwendig ist, aber die Ausführung und Auswertung von mobiTopp vereinfacht. Dazu zählen z.B. die Git-Bash Kommandozeile um mobiTopp auszuführen, Texteditoren wie Sublimetext oder Notepad++ und Microsoft Excel um Eingabedateien zu editieren, Intellij um den Quellcode zu editieren sowie Anaconda für Auswertungen mit Python oder R.
+Neben Java kann einige weitere Software installiert werden, die zwar nicht notwendig ist, aber die Ausführung und Auswertung von mobiTopp vereinfacht.
+Dazu zählen z.B. die Git-Bash Kommandozeile um mobiTopp auszuführen, Texteditoren wie Sublimetext oder Notepad++ und Microsoft Excel um Eingabedateien zu editieren, Intellij um den Quellcode zu editieren sowie Anaconda für Auswertungen mit Python oder R.
 
 \subsubsection{Git-Bash}
 \label{sec:git_bash}
 
-Git ist eine Software zur Versionsverwaltung. \mT wird auf der Plattform GitHub veröffentlicht. Jede veröffentlichte \mT Version kann mithilfe des Git Programms auf einen lokalen Rechner kopiert werden.
+Git ist eine Software zur Versionsverwaltung.
+\mT wird auf der Plattform GitHub veröffentlicht.
+Jede veröffentlichte \mT Version kann mithilfe des Git Programms auf einen lokalen Rechner kopiert werden.
 
-\doclink{https://gitforwindows.org}{Git für Windows} stellt eine Kommandozeile bereit, die Git Befehle unterstützt und weitere nützlichen Hilfsfunktionen bietet. Zur Installation muss die heruntergeladene Datei (Git-XY.exe, etwa 63 MB) ausgeführt werden. Im Installations-Wizard können die Standardeinstellungen gewählt werden.
+\doclink{https://gitforwindows.org}{Git für Windows} stellt eine Kommandozeile bereit, die Git Befehle unterstützt und weitere nützlichen Hilfsfunktionen bietet.
+Zur Installation muss die heruntergeladene Datei (Git-XY.exe, etwa 63 MB) ausgeführt werden.
+Im Installations-Wizard können die Standardeinstellungen gewählt werden.
 
-Nach der Installation kann die Kommandozeile 'Git-Bash' mithilfe des Windows-Kontextmenüs geöffnet werden. Durch Rechts-Klick in einen beliebigen Ordner, kann Git-Bash im gewählten Ordner geöffnet werden (siehe \cref{fig:git-bash}).
+Nach der Installation kann die Kommandozeile 'Git-Bash' mithilfe des Windows-Kontextmenüs geöffnet werden.
+Durch Rechts-Klick in einen beliebigen Ordner, kann Git-Bash im gewählten Ordner geöffnet werden (siehe \cref{fig:git-bash}).
 
 \begin{figure}
 \centering
@@ -83,15 +93,20 @@ Für die Arbeit mit Java- und Kotlin-Projekten bietet sich \doclink{https://www.
 Die kostenlosen Funktionen genügen dabei, um Änderungen an den Modellen im Quellcode vorzunehmen.
 
 Die aktuelle Installationsdatei von IntelliJ IDEA kann von der offiziellen \doclink{https://www.jetbrains.com/de-de/idea/download/}{JetBrains-Webseite} heruntergeladen werden (Download etwa 1 GB).
-Im Installations-Wizard können die Standardeinstellungen gewählt werden. Die Installation benötigt etwa 3.5 GB Speicherplatz auf der Festplatte.
+Im Installations-Wizard können die Standardeinstellungen gewählt werden.
+Die Installation benötigt etwa 3.5 GB Speicherplatz auf der Festplatte.
 
-Das Tutorial-Projekt kann in IntelliJ über \menu{File,Open} (Auswahl des Projektordners) geöffnet werden. IntelliJ erkennt das Gradle-Projekt automatisch und lädt die Abhängigkeiten herunter. Anschließend können Lang- und Kurzzeitmodul direkt über das grüne Start-Symbol neben der \code{main}-Funktion in \code{MainLongTerm.kt} bzw. \code{MainShortTerm.kt} gestartet werden.
+Das Tutorial-Projekt kann in IntelliJ über \menu{File,Open} (Auswahl des Projektordners) geöffnet werden.
+IntelliJ erkennt das Gradle-Projekt automatisch und lädt die Abhängigkeiten herunter.
+Anschließend können Lang- und Kurzzeitmodul direkt über das grüne Start-Symbol neben der \code{main}-Funktion in \code{MainLongTerm.kt} bzw. \code{MainShortTerm.kt} gestartet werden.
 
 \subsubsection{Anaconda (Python/R)}
 \label{sec:anaconda}
 
-\doclink{https://www.anaconda.com/products/individual}{Anaconda} ist eine open-source Data Science Plattform. Sie enthält eine Python und R Distribution, integrierte Entwicklungsumgebungen (Spyder und RStudio) sowie viele Softwarepakete zur Analyse und Visualisierung großer Datenmengen.
-Die heruntergeladene Datei (Anaconda3-XY.exe) muss zur Installation von Anaconda ausgeführt werden. Im Installations-Wizard können die Standardeinstellungen verwendet werden.
+\doclink{https://www.anaconda.com/products/individual}{Anaconda} ist eine open-source Data Science Plattform.
+Sie enthält eine Python und R Distribution, integrierte Entwicklungsumgebungen (Spyder und RStudio) sowie viele Softwarepakete zur Analyse und Visualisierung großer Datenmengen.
+Die heruntergeladene Datei (Anaconda3-XY.exe) muss zur Installation von Anaconda ausgeführt werden.
+Im Installations-Wizard können die Standardeinstellungen verwendet werden.
 
 Alternativ wird von JetBrains auch eine Community Edition von PyCharm für Auswertungen in Python angeboten.
 
@@ -99,9 +114,14 @@ Alternativ wird von JetBrains auch eine Community Edition von PyCharm für Auswe
 \label{sec:download}
 
 % Hinweis: Das ältere öffentliche Beispielmodell (github.com/kit-ifv/mobitopp-rastatt) basiert noch auf dem Legacy-Framework.
-Auf der \doclink{https://github.com/kit-ifv}{GitHub Seite des IfV} wird das \doclink{https://github.com/kit-ifv/mobiTopp-tutorial}{\mT Tutorial-Projekt} veröffentlicht. Es enthält ein Beispielmodell der Stadt Rastatt, das auf dem neuen \mT Framework (\code{mobitopp-reengineering}, Version 1.2.0) aufbaut. Diese Modell eignet sich gut für den Einstieg, da es einen übersichtlichen Umfang von etwa 50.000 Einwohnern hat, was zu einer recht kurzen Simulationsdauer führt, und dennoch groß genug ist, um die verkehrlichen Auswirkungen von getesteten Maßnahmen beobachten zu können.
+Auf der \doclink{https://github.com/kit-ifv}{GitHub Seite des IfV} wird das \doclink{https://github.com/kit-ifv/mobiTopp-tutorial}{\mT Tutorial-Projekt} veröffentlicht.
+Es enthält ein Beispielmodell der Stadt Rastatt, das auf dem neuen \mT Framework (\code{mobitopp-reengineering}, Version 1.2.0) aufbaut.
+Diese Modell eignet sich gut für den Einstieg, da es einen übersichtlichen Umfang von etwa 50.000 Einwohnern hat, was zu einer recht kurzen Simulationsdauer führt, und dennoch groß genug ist, um die verkehrlichen Auswirkungen von getesteten Maßnahmen beobachten zu können.
 
-Das Beispiel-Modell kann auf zwei Wegen heruntergeladen werden. Empfohlen wird das Herunterladen mit Git (dazu Git-Bash nach \cref{sec:git_bash} installieren). Dazu wird in einem gewünschten Ziel-Ordner die Git-Bash Kommandozeile geöffnet und der Befehl \code{git clone <URL>} eingegeben (siehe \cref{listing:git_clone}). Wenn eine neue Version des \mT Beispiels veröffentlicht wird, kann die zuvor heruntergeladene Kopie mit dem Befehl \code{git pull} aktualisiert werden.
+Das Beispiel-Modell kann auf zwei Wegen heruntergeladen werden.
+Empfohlen wird das Herunterladen mit Git (dazu Git-Bash nach \cref{sec:git_bash} installieren).
+Dazu wird in einem gewünschten Ziel-Ordner die Git-Bash Kommandozeile geöffnet und der Befehl \code{git clone <URL>} eingegeben (siehe \cref{listing:git_clone}).
+Wenn eine neue Version des \mT Beispiels veröffentlicht wird, kann die zuvor heruntergeladene Kopie mit dem Befehl \code{git pull} aktualisiert werden.
 
 \begin{listing}[ht]
 \begin{minted}{text}
@@ -116,11 +136,16 @@ Receiving objects: 100% (302/302), 22 MiB | 9 MiB/s, done.
 Resolving deltas: 100% (32/32), done.
 Updating files: 100% (224/224), done.
 \end{minted}
-\caption{\mT Beispiel clonen via Git. Genaue Anzahl der Objekte, Deltas, etc. können abweichen.}
+\caption{\mT Beispiel clonen via Git.
+Genaue Anzahl der Objekte, Deltas, etc. können abweichen.}
 \label{listing:git_clone}
 \end{listing}
 
-Alternativ kann das Beispiel auch manuell von der \doclink{https://github.com/kit-ifv/mobiTopp-tutorial}{GitHub Seite} als .zip heruntergeladen werden. Auf der GitHub Seite öffnet sich die Schaltfläche zum Download der .zip Datei mit einem Klick auf den Button "Code". Nach dem Entpacken der heruntergeladenen .zip Datei ist das \mT Beispiel einsatzbereit. \textbf{WICHTIG: Der Ziel-Ordner, in dem das Modell abgelegt wird, sollte im Dateipfad keine Leerzeichen enthalten. Es kann sonst zu Fehlern bei der Ausführung des Modells kommen.}
+Alternativ kann das Beispiel auch manuell von der \doclink{https://github.com/kit-ifv/mobiTopp-tutorial}{GitHub Seite} als .zip heruntergeladen werden.
+Auf der GitHub Seite öffnet sich die Schaltfläche zum Download der .zip Datei mit einem Klick auf den Button "Code".
+Nach dem Entpacken der heruntergeladenen .zip Datei ist das \mT Beispiel einsatzbereit.
+\textbf{WICHTIG: Der Ziel-Ordner, in dem das Modell abgelegt wird, sollte im Dateipfad keine Leerzeichen enthalten.
+Es kann sonst zu Fehlern bei der Ausführung des Modells kommen.}
 % Alternativ kann das Beispiel auch manuell von der \doclink{https://github.com/kit-ifv/mobitopp-rastatt}{GitHub Seite} als .zip heruntergeladen werden.Auf der GitHub Seite öffnet sich die Schaltfläche zum Download der .zip Datei einen Klick auf den Button "Code". Nach dem Entpacken der heruntergeladenen .zip Datei ist das \mT Beispiel einsatzbereit. \textbf{WICHTIG: Der Ziel-Ordner, in dem das Modell abgelegt wird, sollte im Dateipfad keine Leerzeichen enthalten. Es kann sonst zu Fehlern bei der Ausführung des Modells kommen.} 
 
 
@@ -136,11 +161,14 @@ Zum kompillieren und starten der Simulation können die folgenden zwei verschied
 \subsection{mobiTopp mit Kommandozeile}
 \label{sec:first_steps_commandline}
 
-Nachdem das Beispiel Modell heruntergeladen wurde (siehe \cref{sec:download}), muss es noch kompiliert werden, bevor es ausgeführt werden kann. Auf einer Kommandozeile kann im heruntergeladenen Ordner der Befehl:
+Nachdem das Beispiel Modell heruntergeladen wurde (siehe \cref{sec:download}), muss es noch kompiliert werden, bevor es ausgeführt werden kann.
+Auf einer Kommandozeile kann im heruntergeladenen Ordner der Befehl:
 
 \code{./gradlew -{}-refresh-dependencies clean dependencies build}
 
-\noindent ausgeführt werden (z.B. Git-Bash: \cref{sec:git_bash}). Für ein einfaches Kompilieren ohne Aktualisierung der Abhängigkeiten genügt \code{./gradlew build}. Die initiale Installation kann einige Minuten dauern. %  (6 min auf Testumgebung\footnote{\label{testenv} Windows 11, 16 Gb RAM, 4 Kerne @ 3.8 GHz}).
+\noindent ausgeführt werden (z.B. Git-Bash: \cref{sec:git_bash}).
+Für ein einfaches Kompilieren ohne Aktualisierung der Abhängigkeiten genügt \code{./gradlew build}.
+Die initiale Installation kann einige Minuten dauern. %  (6 min auf Testumgebung\footnote{\label{testenv} Windows 11, 16 Gb RAM, 4 Kerne @ 3.8 GHz}).
 
 
 Nach Änderungen an den Wahlmodellen im Quellcode nach einer Aktualisierung der Modellversion (siehe \cref{sec:download}), sollte dieser Befehl erneut ausgeführt werden.
@@ -153,23 +181,34 @@ Darin wird mit dem Befehl:
 \code{./{}gradlew runLongTerm
 }
 
-\noindent das Langzeitmodul gestartet (Einstiegspunkt \code{main} in \code{src/main/kotlin/MainLongTerm.kt}) und die Bevölkerung wird synthetisiert. Dieser Prozess kann je nach Leistung des Rechners einige Minuten dauern (1 min auf Testumgebung\footnoteref{testenv}). Das Ergebnis des Langzeitmoduls befindet sich danach im Ordner \emph{results/long-term/demand-data}; zusätzlich werden Ergebnisse im neuen Datenformat in \emph{results/long-term-modernized} abgelegt. Auf die einzelnen erzeugten Ergebnisdateien wird in \cref{datenformat-ausgabedaten} näher eingegangen.
+\noindent das Langzeitmodul gestartet (Einstiegspunkt \code{main} in \code{src/main/kotlin/MainLongTerm.kt}) und die Bevölkerung wird synthetisiert.
+Dieser Prozess kann je nach Leistung des Rechners einige Minuten dauern (1 min auf Testumgebung\footnote{\label{testenv} Windows 11, 16 Gb RAM, 4 Kerne @ 3.8 GHz}).
+Das Ergebnis des Langzeitmoduls befindet sich danach im Ordner \emph{results/long-term/demand-data}; zusätzlich werden Ergebnisse im neuen Datenformat in \emph{results/long-term-modernized} abgelegt.
+Auf die einzelnen erzeugten Ergebnisdateien wird in \cref{datenformat-ausgabedaten} näher eingegangen.
 
 Das Kurzzeitmodul wird analog zum Langzeitmodul auf der Kommandozeile mit dem Befehl:
 
 \code{./{}gradlew runShortTerm
 }
 
-\noindent gestartet (Einstiegspunkt \code{main} in \code{src/main/kotlin/MainShortTerm.kt}). Das Kurzzeitmodul verwendet die synthetisierte Bevölkerung aus dem Langzeitmodul und kann daher erst nach einer erfolgreichen Synthese ausgeführt werden. Wenn am Langzeitmodul Änderungen vorgenommen werden und damit eine neue Bevölkerung generiert wird muss im Anschluss auch das Kurzzeitmodul erneut ausgeführt werden, um die Änderung der Bevölkerung in der Simulation zu reflektieren. Das Kurzzeitmodul kann je nach Leistung des Rechners einige Minuten dauern (2 min auf Testumgebung\footnoteref{testenv}). Die Ergebnisse der Simulation befinden sich ebenfalls im \emph{results} Ordner; genauer im Unterordner \emph{short-term}. Dort liegen die simulierten Wege (\emph{demandsimulation.csv}), die erzeugten Diagramme (\emph{plots}) sowie ein HTML-Bericht über die ausgeführten Modellschritte. Die einzelnen Ergebnisdateien werden in \cref{datenformat-ausgabedaten} genauer beschreiben.
+\noindent gestartet (Einstiegspunkt \code{main} in \code{src/main/kotlin/MainShortTerm.kt}). Das Kurzzeitmodul verwendet die synthetisierte Bevölkerung aus dem Langzeitmodul und kann daher erst nach einer erfolgreichen Synthese ausgeführt werden.
+Wenn am Langzeitmodul Änderungen vorgenommen werden und damit eine neue Bevölkerung generiert wird muss im Anschluss auch das Kurzzeitmodul erneut ausgeführt werden, um die Änderung der Bevölkerung in der Simulation zu reflektieren.
+Das Kurzzeitmodul kann je nach Leistung des Rechners einige Minuten dauern (2 min auf Testumgebung\footnoteref{testenv}).
+Die Ergebnisse der Simulation befinden sich ebenfalls im \emph{results} Ordner; genauer im Unterordner \emph{short-term}.
+Dort liegen die simulierten Wege (\emph{demandsimulation.csv}), die erzeugten Diagramme (\emph{plots}) sowie ein HTML-Bericht über die ausgeführten Modellschritte.
+Die einzelnen Ergebnisdateien werden in \cref{datenformat-ausgabedaten} genauer beschreiben.
 
-Beide Module werden in zwei Phasen ausgeführt: zunächst eine Validierungsphase, die z.B. fehlende Eingabedateien erkennt, ohne die eigentliche Berechnung durchzuführen, und anschließend die Ausführungsphase. Für beide Phasen wird auf der Kommandozeile eine Übersicht der Modellschritte und ihres Status ausgegeben (siehe \cref{ch:framework}).
+Beide Module werden in zwei Phasen ausgeführt: zunächst eine Validierungsphase, die z.B. fehlende Eingabedateien erkennt, ohne die eigentliche Berechnung durchzuführen, und anschließend die Ausführungsphase.
+Für beide Phasen wird auf der Kommandozeile eine Übersicht der Modellschritte und ihres Status ausgegeben (siehe \cref{ch:framework}).
 
 Der Gradle-Task startet die Simulation mit 8 GB Arbeitsspeicher (\code{-Xmx8G}, siehe \code{build.gradle.kts}). Wird die Simulation direkt in IntelliJ gestartet, sollte in der Run-Konfiguration ebenfalls die VM-Option \code{-Xmx8G} gesetzt werden.
 
 \subsection{mobiTopp mit Skripten}
 \label{sec:first_steps_script}
 
-Das Beispiel Modell enthält \code{run} Skripte (.bat Dateien für Windows-Umgebungen, .sh Dateien für Linux-Umgebungen). Diese Skripte können verwendet werden, um die oben beschriebenen Befehle auszuführen, ohne sie manuell auf der Kommandozeile eingeben zu müssen. Sie können mit einem Doppelklick gestartet werden. %Die weiteren Informationen sind analog zu \cref{sec:first_steps_commandline}. 
+Das Beispiel Modell enthält \code{run} Skripte (.bat Dateien für Windows-Umgebungen, .sh Dateien für Linux-Umgebungen).
+Diese Skripte können verwendet werden, um die oben beschriebenen Befehle auszuführen, ohne sie manuell auf der Kommandozeile eingeben zu müssen.
+Sie können mit einem Doppelklick gestartet werden. %Die weiteren Informationen sind analog zu \cref{sec:first_steps_commandline}. 
 
 \begin{itemize}
     \item \code{run/compile.sh}: aktualisiert die Abhängikeiten des Projekts und kompiliert den Code
@@ -236,54 +275,38 @@ Das Beispiel Modell enthält \code{run} Skripte (.bat Dateien für Windows-Umgeb
 
 \mT produziert diverse Ergebnisdateien im .csv Format, die mithilfe von Programmiersprachen wie Python oder R ausgewertet werden können.
 
-Für Nutzer ohne jegliche Programmiererfahrung eignen sich sowohl Python als auch R. \doclink{https://www.w3schools.com/python/default.asp}{Python W3Schools} und \doclink{https://www.w3schools.com/r/default.asp}{R W3Schools} bieten ein gutes Online-Tutorial in die jeweilige Sprache mit vielen Beispielen und Aufgaben zum Üben.
-Für Nutzer, die bereits Erfahrung mit anderen Programmiersprachen wie Java, JavaScript, C++ oder C\# haben empfiehlt sich Python. R ist eine aus der Statistik kommende Sprache, mit der die Auswertung von Daten sehr "straightforward" betrieben werden kann und leicht zu erlernen ist.
+Für Nutzer ohne jegliche Programmiererfahrung eignen sich sowohl Python als auch R.
+\doclink{https://www.w3schools.com/python/default.asp}{Python W3Schools} und \doclink{https://www.w3schools.com/r/default.asp}{R W3Schools} bieten ein gutes Online-Tutorial in die jeweilige Sprache mit vielen Beispielen und Aufgaben zum Üben.
+Für Nutzer, die bereits Erfahrung mit anderen Programmiersprachen wie Java, JavaScript, C++ oder C\# haben empfiehlt sich Python.
+R ist eine aus der Statistik kommende Sprache, mit der die Auswertung von Daten sehr "straightforward" betrieben werden kann und leicht zu erlernen ist.
 
 \subsection{Auswertungen mit Python}
 \label{sec:python_eval}
 Nützliche Python/Pandas Befehle:
 
 \begin{itemize}
-    \item \textbf{os.path.join}: Dateipfade kombinieren;
-    
-    Bsp. os.path.join("path/test", "file.txt") = "path/test/file.txt"
+    \item \item \textbf{os.path.join}: Dateipfade kombinieren: Bsp. os.path.join("path/test", "file.txt") = "path/test/file.txt"
     
     
-    \item \textbf{pandas.read\tus cvs}: einlesen einer csv-Datei als DataFrame (Tabelle);
-    
-    Attribute: Dateipfad, Trennzeichen
-    
-    Bsp. pandas.read\tus csv(path, sep=";") = DataFrame
+    \item \textbf{pandas.read\tus cvs}: einlesen einer csv-Datei als DataFrame (Tabelle); Attribute: Dateipfad, Trennzeichen: Bsp. pandas.read\tus csv(path, sep=";") = DataFrame
     
     
-    \item \textbf{len}: Länge eines DataFrames
-    
-    len(datafarme) = Anzahl Zeilen im DataFrame
+    \item \textbf{len}: Länge eines DataFrames: len(datafarme) = Anzahl Zeilen im DataFrame
     
     
-    \item Auswahl einer Spalte im DataFrame
-    
-    <DATAFRAME\tus VARIABLE>.<ATTRIBUT\tus NAME>
+    \item Auswahl einer Spalte im DataFrame: <DATAFRAME\tus VARIABLE>.<ATTRIBUT\tus NAME>
 
 
-    \item \textbf{value\tus counts()}: Verteilung der Werte einer DataFrame-Spalte
-    
-    Bsp. dataframe.gender.value\tus counts() = (FEMALE: 0.51, MALE: 0.49)
+    \item \textbf{value\tus counts()}: Verteilung der Werte einer DataFrame-Spalte: Bsp. dataframe.gender.value\tus counts() = (FEMALE: 0.51, MALE: 0.49)
     
     
-    \item \textbf{min() mean() median() max() quartile(0.42)}: Statistische Kenngrößen einer DataFrame Spalte
-    
-    Bsp. dataframe.age.mean() = 44.108
+    \item \textbf{min() mean() median() max() quartile(0.42)}: Statistische Kenngrößen einer DataFrame Spalte: Bsp. dataframe.age.mean() = 44.108
     
     
-    \item \textbf{groupby()}: DataFrame nach Werte einer Spalte Gruppieren
-    
-    Bsp. dataframe.groupby("householdId")
+    \item \textbf{groupby()}: DataFrame nach Werte einer Spalte Gruppieren: Bsp. dataframe.groupby("householdId")
     
     
-    \item \textbf{pandas.merge()}: Verschneiden zweier DataFrames anhand eines gemeinsamen Attributs
-    
-    Bsp. pandas.merge(df1, df2, on="householdId")
+    \item \textbf{pandas.merge()}: Verschneiden zweier DataFrames anhand eines gemeinsamen Attributs: Bsp. pandas.merge(df1, df2, on="householdId")
     
     
 \end{itemize}
@@ -296,18 +319,15 @@ Standardmethoden zur Arbeit in R:
     \item \textbf{fread(), fwrite()}: CSV-File lesen und schreiben
     \item \textbf{nrow()}: Anzahl Zeilen eines Dataframes ausgeben
     \item \textbf{colnames()}: Attribute eines Dataframes ausgeben
-    \item \textbf{table()}: Häufigkeitstabelle einer Spalte erstellen
-    
-    Bsp. table(households\$nominalSize)
+    \item \textbf{table()}: Häufigkeitstabelle einer Spalte erstellen: Bsp. table(households\$nominalSize)
     
     \item \textbf{head(), tail()}: Anfang bzw. Ende eines Dataframes ausgeben
     \item \textbf{View()}: Dataframe anzeigen
-    \item \textbf{merge()}: Zwei Dataframes zusammenführen
-    
-    Bsp. merge(households, persons, by = "householdId")
+    \item \textbf{merge()}: Zwei Dataframes zusammenführen: Bsp. merge(households, persons, by = "householdId")
 \end{itemize}
 
-Daten filtern und gruppieren: Die Notation ist DT[i, j, by], wobei i zum Filtern, j zum Spaltenauswählen und Datenbearbeiten und by zum Gruppieren dient. Beispiele: 
+Daten filtern und gruppieren: Die Notation ist DT[i, j, by], wobei i zum Filtern, j zum Spaltenauswählen und Datenbearbeiten und by zum Gruppieren dient.
+Beispiele: 
 \begin{itemize}
     \item households[nominalSize == 1]
     \item households[nominalSize == 2 \& numberOfMinors == 1]

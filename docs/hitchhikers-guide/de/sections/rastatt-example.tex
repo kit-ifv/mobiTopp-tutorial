@@ -36,18 +36,28 @@ Der Quellcode in \code{src/main/kotlin} ist nach Modellen gegliedert: \code{long
 
 \section{Langzeitmodul - Die Rastatt Bevölkerung}
 
-Das Langzeitmodul wird in \code{MainLongTerm.kt} als Abfolge von Schritten innerhalb von \code{populationSynthesis.execute \{ ... \}} definiert. Die einzelnen Schritte werden im Folgenden in der Reihenfolge ihrer Ausführung beschrieben. Alle Zufallszahlen werden über einen \code{SeededProvider} (Startzufallszahl 42) erzeugt, sodass die Synthese reproduzierbar ist.
+Das Langzeitmodul wird in \code{MainLongTerm.kt} als Abfolge von Schritten innerhalb von \code{populationSynthesis.execute \{ ... \}} definiert.
+Die einzelnen Schritte werden im Folgenden in der Reihenfolge ihrer Ausführung beschrieben.
+Alle Zufallszahlen werden über einen \code{SeededProvider} (Startzufallszahl 42) erzeugt, sodass die Synthese reproduzierbar ist.
 
 \subsection{IPU}
-Im Langzeitmodul wird eine synthetische Bevölkerung erzeugt. Dazu wird der sog. IPU Algorithmus (Iterative Proportional Updating) verwendet. Grundlage der Synthese sind demographische Randsummen (z.B. die Verteilung der Haushaltsgrößen je Verkehrszelle). Der IPU Algorithmus zieht in einem iterativen Prozess Haushalte und Personen für jede Zelle aus einem Bevölkerungspool und versucht dabei die demographischen Randsummen einzuhalten / zu treffen. Durch das Iterieren wird die Abweichung von den Randsummen minimiert.
+Im Langzeitmodul wird eine synthetische Bevölkerung erzeugt.
+Dazu wird der sog. IPU Algorithmus (Iterative Proportional Updating) verwendet.
+Grundlage der Synthese sind demographische Randsummen (z.B. die Verteilung der Haushaltsgrößen je Verkehrszelle).
+Der IPU Algorithmus zieht in einem iterativen Prozess Haushalte und Personen für jede Zelle aus einem Bevölkerungspool und versucht dabei die demographischen Randsummen einzuhalten / zu treffen.
+Durch das Iterieren wird die Abweichung von den Randsummen minimiert.
 Im neuen Framework wird dazu eine hierarchische Verteilung (\code{HierarchicDistribution}) verwendet: Randsummen können sowohl je Verkehrszelle als auch für übergeordnete Ebenen (im Beispiel das gesamte Untersuchungsgebiet) angegeben werden.
 % CHECK: Abbruchkriterien (maxGoodnessDelta, maxIterations) waren Parameter der YAML-Konfiguration. Im neuen Framework werden sie über HierarchicDistributionConfig() gesetzt (im Beispiel Standardwerte) - Parameternamen prüfen.
 % Die Iteration wird abgebrochen sobald ein Schwellwert (maxGoodnessDelta) unterschritten wird. Alternativ kann eine maximale Anzahl an Iterationen (maxIterations) in der Konfigurationsdatei angegeben werden, um die Laufzeit zu beschränken.
 
-Der Bevölkerungspool, aus dem die Personen und Haushalte gezogen werden stammen aus einer Befragung wie dem \emph{Deutschen Mobilitätspanel} oder der \emph{Mobilität in Deutschland}. Dadurch besitzen die erzeugten Personen und Haushalte Attribute einer realen befragten Person (bzw. Haushalt). Im Beispiel liegt der Bevölkerungspool in \code{src/main/resources/SurveyPopulation.csv}.
+Der Bevölkerungspool, aus dem die Personen und Haushalte gezogen werden stammen aus einer Befragung wie dem \emph{Deutschen Mobilitätspanel} (MOP) oder der \emph{Mobilität in Deutschland} (MiD).
+Dadurch besitzen die erzeugten Personen und Haushalte Attribute einer realen befragten Person (bzw. Haushalt).
+Im Beispiel liegt der Bevölkerungspool in \code{src/main/resources/SurveyPopulation.csv}.
 
 Die im Beispiel Modell verwendeten Randsummen sind die Folgenden:
-Verteilung der Haushaltsgröße (zwischen 1 und 5), Verteilung der Haushaltstypen, Altersverteilung der weiblichen Personen und Altersverteilung der männlichen Personen (jeweils mit den Altersgruppen 0-5, 6-9, 10-14, 15-17, 18-24, 25-29, 30-44, 45-59, 60-64, 65-74, 75+). Alle Verteilungen sind je Verkehrszelle in \code{src/main/resources/SynthesisZoneTargets.csv} angegeben. Zusätzlich wird auf Ebene des gesamten Untersuchungsgebiets die Verteilung des ökonomischen Status vorgegeben.
+Verteilung der Haushaltsgröße (zwischen 1 und 5), Verteilung der Haushaltstypen, Altersverteilung der weiblichen Personen und Altersverteilung der männlichen Personen (jeweils mit den Altersgruppen 0-5, 6-9, 10-14, 15-17, 18-24, 25-29, 30-44, 45-59, 60-64, 65-74, 75+).
+Alle Verteilungen sind je Verkehrszelle in \code{src/main/resources/SynthesisZoneTargets.csv} angegeben.
+Zusätzlich wird auf Ebene des gesamten Untersuchungsgebiets die Verteilung des ökonomischen Status vorgegeben.
 % CHECK: Im Legacy-Modell waren die Randsummen auf Gemeindeebene angegeben und wurden über eine Gemeinde-Verkehrszellen-Zuordnung auf die Verkehrszellen übertragen. Die Tutorial-Randsummen liegen direkt je Verkehrszelle vor.
 % Alle drei Verteilungen sind auf Gemeindeebene angegeben. Da IPU Haushalte und Personen je Verkehrszelle generiert, muss außerdem ein Zuordnung von Gemeinde-Zellen zu Verkehrszellen angegeben werden.
 
@@ -91,7 +101,9 @@ Ist \code{logIpuResults} in \code{RastattLongTermConfig} gesetzt, wird zusätzli
 Im Anschluss an das IPU werden einige Personen- und Haushaltseigenschaften durch weitere Modelle bestimmt, z.B. wenn eine Eigenschaft in den Befragungsdaten (bzw. dem Bevölkerungspool) nicht vorhanden ist oder durch ein spezifische Modell überschrieben werden sollen.
 
 \subsubsection{Haushaltskoordinate}
-Zum einen muss jedem Haushalt noch eine Koordinate zugewiesen werden. Im Beispiel Modell (\code{assignLocations \{ AssignAroundPoint(100.meters) \}}) wird dazu ein zufälliger Punkt im Umkreis von etwa 100 m um den Schwerpunkt der Heimatzelle gewählt. Eine Position an einer Straße wird dabei nicht mehr bestimmt.
+Zum einen muss jedem Haushalt noch eine Koordinate zugewiesen werden.
+Im Beispiel Modell (\code{assignLocations \{ AssignAroundPoint(100.meters) \}}) wird dazu ein zufälliger Punkt im Umkreis von etwa 100 m um den Schwerpunkt der Heimatzelle gewählt.
+Eine Position an einer Straße wird dabei nicht mehr bestimmt.
 % CHECK: Legacy-Verfahren mit Straßenposition wird im Tutorial nicht mehr verwendet:
 % Dazu wird im Beispiel Modell eine zufällige Straße in der Heimatszelle (gewichtet nach Länge) gezogen. Auf dieser Straße wird eine zufällige Position gewählt, sowie eine zufällige laterale Distanz (zwischen 0 und 1 * Länge der Straße?) von der Straße.
 
@@ -118,10 +130,15 @@ Der ökonomische Status der Haushalte wird mit dem OECD 2017 Modell bestimmt (\c
 
 
 \subsection{Abschließende Modellschritte}
-Wie oben beschrieben werden Haushalte und Personen mit Attributen aus dem Bevölkerungspool erzeugt. Einige weitere der Haushalts- und Personenattribute werden anschließend anhand von den folgenden Modelle bestimmt. Im Tutorial-Modell ist die Reihenfolge: Pkw-Anzahl, Zeitkartenbesitz, Bikesharing-Mitgliedschaft, feste Ziele (Arbeit, Bildung), Erzeugung der Fahrzeuge und schließlich die Aktivitätenpläne. Die Abschnitte sind hier thematisch sortiert.
+Wie oben beschrieben werden Haushalte und Personen mit Attributen aus dem Bevölkerungspool erzeugt.
+Einige weitere der Haushalts- und Personenattribute werden anschließend anhand von den folgenden Modelle bestimmt.
+Im Tutorial-Modell ist die Reihenfolge: Pkw-Anzahl, Zeitkartenbesitz, Bikesharing-Mitgliedschaft, feste Ziele (Arbeit, Bildung), Erzeugung der Fahrzeuge und schließlich die Aktivitätenpläne.
+Die Abschnitte sind hier thematisch sortiert.
 
 \subsubsection{Aktivitätenpläne}
-Jede Person erhält einen Aktivitätenplan der anschließend im Kurzzeitmodul simuliert wird. Dazu wird die \mT Erweiterung \emph{actiTopp} verwendet (siehe \cref{listing:actitoppconfig}). Die Parameter von actiTopp sind im Modul selbst enthalten und müssen nicht mehr über die Konfigurationsdatei referenziert werden.
+Jede Person erhält einen Aktivitätenplan der anschließend im Kurzzeitmodul simuliert wird.
+Dazu wird die \mT Erweiterung \emph{actiTopp} verwendet (siehe \cref{listing:actitoppconfig}).
+Die Parameter von actiTopp sind im Modul selbst enthalten und müssen nicht mehr über die Konfigurationsdatei referenziert werden.
 
 % CHECK: Verweis auf eine (noch nicht geschriebene) Beschreibung des actiTopp Modells:
 % Details zum ActiTopp Modell werden in \cref{TODO}TODO beschrieben.
@@ -143,7 +160,8 @@ assignActivities {
 
 
 \subsubsection{Arbeitsziele}
-Jede Person die Arbeitet (min. einen Arbeitsaktivität im Aktivitätenplan) bekommt ein festes Arbeitsziel zugewiese, welches sich über den Zeitraum der simulieretn Woche nicht ändert. Dazu wird im Beispiel Modell eine Pendler-Matrix auf Gemeindeebene verwendet (\code{src/main/resources/commuters-rastatt.csv} mit der Zuordnung von Verkehrszellen zu Gemeinden in \code{zone-to-community.csv}). Innerhalb der Zielgemeinde wird ein Arbeitsort anhand der Pkw-Distanz (\code{CAR\_DIS} Matrix) gewählt; als mögliche Arbeitsorte dienen die Schwerpunkte der Verkehrszellen.
+Jede Person die Arbeitet (min. einen Arbeitsaktivität im Aktivitätenplan) bekommt ein festes Arbeitsziel zugewiese, welches sich über den Zeitraum der simulieretn Woche nicht ändert.
+Dazu wird im Beispiel Modell eine Pendler-Matrix auf Gemeindeebene verwendet (\code{src/main/resources/commuters-rastatt.csv} mit der Zuordnung von Verkehrszellen zu Gemeinden in \code{zone-to-community.csv}). Innerhalb der Zielgemeinde wird ein Arbeitsort anhand der Pkw-Distanz (\code{CAR\_DIS} Matrix) gewählt; als mögliche Arbeitsorte dienen die Schwerpunkte der Verkehrszellen.
 % CHECK: maxCommutingTime und workPoleDistanceRange gibt es im Tutorial-Modell nicht mehr.
 % Außerdem kann eine maximale Dauer und Distanz für Pendelwege angegeben werden.
 
@@ -174,7 +192,9 @@ work {
 
 \subsubsection{Bildungsziele}
 
-Analog zu den Arbeitszielen, werden auch für Schüler und Studenten feste Bildungsziele gewählt, die sich über den Verlauf der simulierten Woche nicht ändern. Im Rasattt Beispiel werden zwei unterschiedliche Modelle angewendet. Ein deterministisches, distanzbasiertes Modell für Grundschüler (EDUCATION\tus PRIMARY) und ein stochastisches Modell für weiterführende Schulen (EDUCATION\tus SECONDARY).
+Analog zu den Arbeitszielen, werden auch für Schüler und Studenten feste Bildungsziele gewählt, die sich über den Verlauf der simulierten Woche nicht ändern.
+Im Rasattt Beispiel werden zwei unterschiedliche Modelle angewendet.
+Ein deterministisches, distanzbasiertes Modell für Grundschüler (EDUCATION\tus PRIMARY) und ein stochastisches Modell für weiterführende Schulen (EDUCATION\tus SECONDARY).
 % CHECK: Im Legacy-Modell wurde das stochastische Logit Modell für alle anderen Bildungsarten (weiterführende Schule, Studium, Berufsschule) verwendet. Im Tutorial werden feste Ziele nur für EDUCATION_PRIMARY und EDUCATION_SECONDARY zugewiesen (kein Modell für EDUCATION_TERTIARY).
 
 Für Grundschüler wird diejenige Verkehrszelle als Bildungsziel gewählt, die die geringste (Pkw-)Distanz zur Heimatzelle aufweist (\code{MetricBasedClosestLocation}).
@@ -276,9 +296,12 @@ secondarySchool {
 
 \subsubsection{Fahrzeugbesitz}
 
-Für Haushalte muss der Fahrzeugbesitz bestimmt werden. Zunächst wird die Anzahl an Fahrzeugen bestimmt. Anschließend werden die Fahrzeuge erzeugt und den Haushaltsmitgliedern zugeordnet.
+Für Haushalte muss der Fahrzeugbesitz bestimmt werden.
+Zunächst wird die Anzahl an Fahrzeugen bestimmt.
+Anschließend werden die Fahrzeuge erzeugt und den Haushaltsmitgliedern zugeordnet.
 
-Die Anzahl der Fahrzeuge (0 bis 3) wird mit einem multinomialen Logit-Modell bestimmt (\code{carChoiceModel} in \code{src/main/kotlin/cars/NumberOfCarsModel.kt}). Die Nutzenfunktionen berücksichtigen u.a. die Haushaltsgröße, den ökonomischen Status, die Anzahl Führerscheine im Haushalt, den Haushaltstyp sowie den Regionstyp (RegioStaR) der Heimatzelle. Die Parameter sind als Standardwerte der Klasse \code{NumberOfCarsParameters} direkt im Quellcode hinterlegt (siehe \cref{listing:vehownership}).
+Die Anzahl der Fahrzeuge (0 bis 3) wird mit einem multinomialen Logit-Modell bestimmt (\code{carChoiceModel} in \code{src/main/kotlin/cars/NumberOfCarsModel.kt}). Die Nutzenfunktionen berücksichtigen u.a. die Haushaltsgröße, den ökonomischen Status, die Anzahl Führerscheine im Haushalt, den Haushaltstyp sowie den Regionstyp (RegioStaR) der Heimatzelle.
+Die Parameter sind als Standardwerte der Klasse \code{NumberOfCarsParameters} direkt im Quellcode hinterlegt (siehe \cref{listing:vehownership}).
 % CHECK: Im Legacy-Modell wurde je RegionType eines von vier Nested Logit Modellen (town, smalltown, urbanArea, ruralArea) verwendet, das town Modell mit stochastischem Grundnutzen. Das Tutorial verwendet ein einziges MNL mit Regionstyp-Variablen.
 % Die Anzahl der Fahrzeuge wird basierend auf den RegionType der Heimatzelle bestimmt. Je nach RegionType wird eines von vier Modelle verwendet: town, smalltown, urbanArea und ruralArea, deren Parameter jeweils in der Konfigurationsdatei angegeben werden (siehe \cref{listing:vehownership}).
 % Die Modelle urban, rural und smalltown unterscheiden sich lediglich durch die parametrisierung. Sie verwenden ein Nested Logit Modell mit statischem Grundnutzen (asc\tus 0 .. asc\tus 4; alternative specific constant) der für jeden Haushalt gleich bleibt. (Definition der Nutzenfunktion siehe: \textit{src/main/java/edu/kit/ifv/mobitopp/{ }populationsynthesis/carownership/NestedLogit.java})
@@ -347,7 +370,9 @@ assignTransitCardOwnership {
 % commuterTicket: config/shared/parameters/transit_pass_ownership_parameters.txt
 
 \subsubsection{Bikesharing-Mitgliedschaft}
-Neu im Tutorial-Modell ist die Mitgliedschaft bei einem Bikesharing-Anbieter. Sie wird analog zum Zeitkartenbesitz für jede Person mit einem binären Logitmodell bestimmt (\code{bikesharingChoiceModel} in \code{src/main/kotlin/bikesharing/BikesharingChoiceModel.kt}) und über \code{assignSharingMemberships \{ provider("BIKESHARING") \{ ... \} \}} dem Anbieter \code{BIKESHARING} zugeordnet. Nur Mitglieder können im Kurzzeitmodul das Verkehrsmittel Bikesharing nutzen (siehe \cref{sec:rastatt_availability}).
+Neu im Tutorial-Modell ist die Mitgliedschaft bei einem Bikesharing-Anbieter.
+Sie wird analog zum Zeitkartenbesitz für jede Person mit einem binären Logitmodell bestimmt (\code{bikesharingChoiceModel} in \code{src/main/kotlin/bikesharing/BikesharingChoiceModel.kt}) und über \code{assignSharingMemberships \{ provider("BIKESHARING") \{ ... \} \}} dem Anbieter \code{BIKESHARING} zugeordnet.
+Nur Mitglieder können im Kurzzeitmodul das Verkehrsmittel Bikesharing nutzen (siehe \cref{sec:rastatt_availability}).
 
 \subsubsection{Ausgabe}
 Abschließend wird die erzeugte Bevölkerung geschrieben: im bisherigen Datenformat nach \code{results/long-term/demand-data} (\code{writeLegacyOutput()}) und im neuen Datenformat nach \code{results/long-term-modernized} (\code{writeStandardOutputCSV(...)}). Das Kurzzeitmodul liest die Daten aus \code{results/long-term/demand-data}.
@@ -355,12 +380,15 @@ Abschließend wird die erzeugte Bevölkerung geschrieben: im bisherigen Datenfor
 
 \section{Kurzzeitmodul}
 
-Im Kurzzeitmodul führen Personen ihre Aktivitäten durch, die im Langzeitmodul geplant wurden. Vor jeder neuen Aktivität wird eine Ziel- und Verkehrsmittelwahl durchgeführt. Im Beispiel-Modell werden dazu jeweils ein Logit-Modell angewendet.
+Im Kurzzeitmodul führen Personen ihre Aktivitäten durch, die im Langzeitmodul geplant wurden.
+Vor jeder neuen Aktivität wird eine Ziel- und Verkehrsmittelwahl durchgeführt.
+Im Beispiel-Modell werden dazu jeweils ein Logit-Modell angewendet.
 Das Kurzzeitmodul wird in \code{MainShortTerm.kt} als Folge von Modellschritten (Laden der Matrizen, Zellen, Bevölkerung und Fahrzeuge, Aufbau der Agenten, Simulation, Ausgabe) definiert (siehe \cref{ch:framework}).
 
 \subsection{Vorverarbeitung}
 Vor dem Start der Simulation kann der Anteil der zu simulierenden Bevölkerung eingestellt werden. Dadurch lassen sich z.B. zur Fehlersuche oder zur groben Kalibrierung schnellere Simulationen mit geringerer Laufzeit durchführen. Der Anteil der Bevölkerung lässt sich in der Konfigurationsklasse \code{RastattConfig} mit dem Parameter \code{fractionOfPopulation} $\in [0,1]$ einstellen (siehe. \cref{listing:fraction_pop}); er wird im Modellschritt \code{filterFractionOfPopulation()} angewendet.
-Außerdem wird in der Konfiguration die Startzufallszahl angegeben, die für den Pseudozufallszahlen-Generator in der Simulation verwendet wird. Dadurch ist die Simulation deterministisch und liefert die selben ergebnisse, solange die Startzufallszahl gleich bleibt.
+Außerdem wird in der Konfiguration die Startzufallszahl angegeben, die für den Pseudozufallszahlen-Generator in der Simulation verwendet wird.
+Dadurch ist die Simulation deterministisch und liefert die selben ergebnisse, solange die Startzufallszahl gleich bleibt.
 Ebenfalls in der Konfiguration festgelegt werden Beginn und Ende der Simulation (im Beispiel eine Woche ab Montag 00:00 Uhr) sowie die Länge eines Zeitschritts.
 % CHECK: Verweis auf ein noch nicht geschriebenes Kapitel:
 % Details zum Zufall in \mT werden in \cref{TODO} TODO beschreiben.
@@ -384,7 +412,8 @@ class RastattConfig : ... {
 % fractionOfPopulation: 0.1
 % seed: 12345
 
-Zusätzlich wird die Dauer der Aktivitäten noch zufällig verwischt. Dazu wird beim Aufbau der Agenten ein normalverteilter Zufallswert auf die Aktivitätsdauer angewendet (\code{durationRandomizer = gaussianDurationRandomizer()} im Modellschritt \code{buildSimulationAgents}).
+Zusätzlich wird die Dauer der Aktivitäten noch zufällig verwischt.
+Dazu wird beim Aufbau der Agenten ein normalverteilter Zufallswert auf die Aktivitätsdauer angewendet (\code{durationRandomizer = gaussianDurationRandomizer()} im Modellschritt \code{buildSimulationAgents}).
 % CHECK: Die Legacy-Formel wurde für den GaussianActivityDurationRandomizer nicht geprüft:
 % Dazu wird jeweils eine normalverteilte Zufallszahl $r$ gezogen.
 % Die neue Dauer $d_n$ der Aktivität beträgt dann $d_n = d_o + \frac{r \cdot d_o}{20}$ (aber mindestens 1).
@@ -395,7 +424,9 @@ Wenn es sich um eine Zuhause-Aktivität handelt, ist das Ziel bereits durch die 
 Analog steht bei allen Aktivitäten mit fixen Zielen das Ziel schon fest, da es im Langzeitmodul festgelegt wurde.
 Für variable Ziele wird ein Logit-Modell angewendet:
 
-Das Modell ist in \code{src/main/kotlin/destination/DestinationChoiceModel.kt} definiert (\code{tutorialDestinationChoiceModelWith}) und wird im Modellschritt \code{loadDestinationChoiceModel} geladen. Die Nutzenfunktion kombiniert die Attraktivität der Zielzelle mit einem Logsum über die verfügbaren Verkehrsmittel (\code{destination/LogsumProperties.kt}); sie wird u.a. nach Alter, Beschäftigung, Zeitkartenbesitz, Pkw-Verfügbarkeit, ökonomischem Status und Distanz differenziert. Die Parameter sind als Standardwerte der Klasse \code{DestinationChoiceParameters} im Quellcode hinterlegt.
+Das Modell ist in \code{src/main/kotlin/destination/DestinationChoiceModel.kt} definiert (\code{tutorialDestinationChoiceModelWith}) und wird im Modellschritt \code{loadDestinationChoiceModel} geladen.
+Die Nutzenfunktion kombiniert die Attraktivität der Zielzelle mit einem Logsum über die verfügbaren Verkehrsmittel (\code{destination/LogsumProperties.kt}); sie wird u.a. nach Alter, Beschäftigung, Zeitkartenbesitz, Pkw-Verfügbarkeit, ökonomischem Status und Distanz differenziert.
+Die Parameter sind als Standardwerte der Klasse \code{DestinationChoiceParameters} im Quellcode hinterlegt.
 Da die Nutzenfunktion als Kotlin-Code vorliegt, ist kein Code-Generator mehr nötig; Änderungen am Modell werden direkt im Quellcode vorgenommen.
 Aus den berechneten Nutzen der Ziele wird anschließend mit den Logit die Auswahlwahrscheinlichkeit je Ziel bestimmt und eines davon zufällig (gewichtet) gezogen.
 % CHECK: Im Legacy-Modell wurden je Aktivitätskategorie (business, leisure, service, shopping) eigene Parameterdateien verwendet und die Nutzenfunktion in config/choice-models/destination-choice.gen definiert. Ob das Tutorial-Modell nach Aktivitätstyp differenziert, wurde nicht geprüft.
@@ -421,11 +452,16 @@ loadDestinationChoiceModel(::tutorialDestinationChoiceModelWith)
 
 \subsection{Verfügbarkeit von Verkehrsmitteln}
 \label{sec:rastatt_availability}
-Nachdem das Ziel festgelegt wurde, wählt jede Person ein Verkehrsmittel, um diese Ziel zu erreichen. Dabei stehen nicht immer alle Verkehrsmittel zur Verfügung. Deshalb wird vor der Verkehrsmittlewahl ein regelbasiertes Verfügbarkeitsmodell angewendet. Im neuen Framework wird es mit einer eigenen DSL je Verkehrsmittel in drei Stufen beschrieben (statische Verfügbarkeit, Verfügbarkeit in der aktuellen Situation, konkrete Ressource), siehe \cref{ch:framework}. Die Regeln des Tutorials (\code{src/main/kotlin/mode/ModeAvailabilityRules.kt}) entsprechen den Standardregeln des Frameworks:
+Nachdem das Ziel festgelegt wurde, wählt jede Person ein Verkehrsmittel, um diese Ziel zu erreichen.
+Dabei stehen nicht immer alle Verkehrsmittel zur Verfügung.
+Deshalb wird vor der Verkehrsmittlewahl ein regelbasiertes Verfügbarkeitsmodell angewendet.
+Im neuen Framework wird es mit einer eigenen DSL je Verkehrsmittel in drei Stufen beschrieben (statische Verfügbarkeit, Verfügbarkeit in der aktuellen Situation, konkrete Ressource), siehe \cref{ch:framework}.
+Die Regeln des Tutorials (\code{src/main/kotlin/mode/ModeAvailabilityRules.kt}) entsprechen den Standardregeln des Frameworks:
 \begin{itemize}
     \item \textbf{Fuß, Mitfahrer, ÖV:} immer verfügbar.
     \item \textbf{Fahrrad:} die Person besitzt ein Fahrrad und startet die Tour zu Hause (oder ist bereits mit dem Fahrrad unterwegs).
-    \item \textbf{Pkw:} die Person besitzt einen Führerschein, im Haushalt ist ein Pkw vorhanden und die Tour startet zu Hause (oder die Person ist bereits mit dem Pkw unterwegs). Verwendet wird der beste noch freie Pkw des Haushalts.
+    \item \textbf{Pkw:} die Person besitzt einen Führerschein, im Haushalt ist ein Pkw vorhanden und die Tour startet zu Hause (oder die Person ist bereits mit dem Pkw unterwegs).
+    Verwendet wird der beste noch freie Pkw des Haushalts.
     \item \textbf{Bikesharing:} die Person ist Mitglied, eine Station liegt in Fußnähe von Start und Ziel und an der Startstation ist ein Fahrrad verfügbar.
 \end{itemize}
 Wie im alten Modell gilt: Wurde bisher ein fixer Modus verwendet (z.B. Pkw, Fahrrad), so muss dieser weiter verwendet werden, bis die Person wieder zu Hause ist.
@@ -441,7 +477,8 @@ Da im Beispiel nur drei Bikesharing-Stationen (mit insgesamt 21 Fahrrädern, in 
 
 
 \subsection{Verkehrsmittelwahl}
-Bei der Verkehrsmittelwahl wird ein multinomiales Logit Modell angewendet. Dabei werden nur die verfügbaren Verkehrsmittel berücksichtigt.
+Bei der Verkehrsmittelwahl wird ein multinomiales Logit Modell angewendet.
+Dabei werden nur die verfügbaren Verkehrsmittel berücksichtigt.
 Die Nutzenfunktionen sind analog zum Zielwahlmodell direkt in Kotlin definiert: \code{tutorialModeChoiceModel} in \code{src/main/kotlin/mode/ModeChoiceModel.kt} (Eigenschaften wie Reisezeit und Kosten in \code{mode/ModeChoiceProperties.kt}).
 Die Beta-Parameter sind als Standardwerte der Klasse \code{ModeChoiceParameters} hinterlegt (siehe \cref{listing:config_mode}).
 % CHECK: Im Legacy-Modell wurde ein Mixed-Logit Modell verwendet (config/choice-models/mode_choice_mixed_logit.gen).
@@ -467,7 +504,10 @@ override val modeChoiceModel: FixedChoiceModel<Mode,
 Da im Lanzeitmodul beim planen der Aktivitäten die später gewählten Ziele noch nicht bekannt sind, werden hier Pauschale Reisezeiten zwischen den Aktivitäten angenommen.
 Folglich kann es während der Simulation zu Verzögerungen im Aktivitätenplan kommen wenn die tatsächlichen Reisezeiten zu den gewählten Zielen die angenommenen Zeiten überschreiten.
 
-Im neuen Framework werden solche Verzögerungen direkt bei ihrem Auftreten durch eine Umplanungsstrategie (\code{replanningStrategy}) aufgelöst. Im Tutorial wird die \code{HomeActivityEndTimeAnchorStrategy} verwendet: Die nächste Zuhause-Aktivität dient als Anker. Die verspätete Aktivität findet in jedem Fall statt; dazwischen liegende Aktivitäten werden verschoben, gekürzt oder entfernt, sodass das Ende der nächsten Zuhause-Aktivität möglichst unverändert bleibt. Gelingt dies nicht, werden alle entfernbaren Zwischenaktivitäten gestrichen und die betroffenen Aktivitäten auf ihre Mindestdauer verkürzt.
+Im neuen Framework werden solche Verzögerungen direkt bei ihrem Auftreten durch eine Umplanungsstrategie (\code{replanningStrategy}) aufgelöst.
+Im Tutorial wird die \code{HomeActivityEndTimeAnchorStrategy} verwendet: Die nächste Zuhause-Aktivität dient als Anker.
+Die verspätete Aktivität findet in jedem Fall statt; dazwischen liegende Aktivitäten werden verschoben, gekürzt oder entfernt, sodass das Ende der nächsten Zuhause-Aktivität möglichst unverändert bleibt.
+Gelingt dies nicht, werden alle entfernbaren Zwischenaktivitäten gestrichen und die betroffenen Aktivitäten auf ihre Mindestdauer verkürzt.
 % CHECK: Legacy-Verfahren (Rescheduling am Ende eines simulierten Tages):
 % Aus diesem Grund wird am ende eines Simulierten Tages ein Rescheduling vorgenommen.
 % Bei Aktivitäten die durch solche Verzögerungen über Mitternacht hinaus dauern oder erst nach Mitternacht starten können, werden folgende Aktivitäten bis zur nächsten Zuhause-Aktivität entfernt und die Dauer der aktuellen Aktivität wird angepasst, sodass die nächste Zuhause Aktivität auf jeden Fall erreicht werden kann.

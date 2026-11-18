@@ -7,17 +7,20 @@
 \chapter{mobiTopp Wiki - Datenformat Ausgabedaten}\label{datenformat-ausgabedaten}}
 
 Auf dieser Wikiseite werden alle Output-Dateien von mobiTopp
-dokumentiert (+ einige Input-Dateien). Die unterschiedlichen Dateien können anhand der Angaben in
+dokumentiert (+ einige Input-Dateien).
+Die unterschiedlichen Dateien können anhand der Angaben in
 der Spalte Verknüpfungen zusammengeführt werden.
 
 Die Beschreibung bezieht sich auf mobitopp-reengineering in Version 1.2.0 und die Konfiguration des
 Tutorials (\code{MainLongTerm.kt}, \code{MainShortTerm.kt}). Alle Dateien verwenden \code{;} als
-Trennzeichen. Das Langzeitmodul schreibt die Bevölkerung in zwei Formaten:
+Trennzeichen.
+Das Langzeitmodul schreibt die Bevölkerung in zwei Formaten:
 \begin{itemize}
 \tightlist
 \item
   \code{results/long-term/demand-data/}: das \emph{legacy} Format (\code{writeLegacyOutput()}),
-  welches vom Kurzzeitmodul eingelesen wird. Einige Spalten existieren nur noch aus
+  welches vom Kurzzeitmodul eingelesen wird.
+  Einige Spalten existieren nur noch aus
   Kompatibilitätsgründen und enthalten Platzhalter (z.B. \code{-1}, \code{1970} oder \code{TODO \ldots}).
   In den Tabellen ist jeweils angegeben, ob eine Spalte vom Kurzzeitmodul gelesen wird.
 \item
@@ -27,10 +30,12 @@ Trennzeichen. Das Langzeitmodul schreibt die Bevölkerung in zwei Formaten:
 
 \textbf{Hinweis zu Location-Spalten:} Spalten vom Typ \emph{Location} (z.B. \code{homeLocation},
 \code{location}) haben im legacy Output das Format \code{(lat, lon: roadId, roadPosition)}, d.h. die
-y-Koordinate (Breitengrad) steht zuerst. Der Parser des Kurzzeitmoduls (\code{parseWGS}) liest den
+y-Koordinate (Breitengrad) steht zuerst.
+Der Parser des Kurzzeitmoduls (\code{parseWGS}) liest den
 ersten Wert jedoch als x-Koordinate (Längengrad), wie z.B. in der \code{centroidLocation} der
 \hyperlink{zonescsv}{zones.csv}. Die zusätzlichen Spalten \code{...X}/\code{...Y} enthalten dagegen
-korrekt Längengrad/Breitengrad. Im Tutorial wird die Vertauschung beim Einlesen der festen Ziele
+korrekt Längengrad/Breitengrad.
+Im Tutorial wird die Vertauschung beim Einlesen der festen Ziele
 korrigiert (siehe \code{MainShortTerm.kt}); bei Haushalten wird die Position ohnehin durch
 \code{assignHouseholdLocation()} neu gesetzt.
 %Besonders zu beachten gilt, dass es zwei verschiedene Nummerierungen der
@@ -161,11 +166,11 @@ to Top}
 
 \begin{longtable}{
 @{}
-p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
-p{3cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
+>{\raggedright\arraybackslash}p{3cm}
 @{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung &
@@ -173,13 +178,13 @@ Verknüpfungen\tabularnewline
 \midrule
 \endhead
 personId & int & Person, welche die Aktivität plant & wird gelesen &\hyperlink{personcsv}{personId}\tabularnewline
-activityType & int (Code von \hyperlink{activitytype}{ActivityType}) & Art/Zweck der Aktivität & wird gelesen, als Code (z.B. 7 = HOME) &\tabularnewline
+activity\-Type & int (Code von \hyperlink{activitytype}{ActivityType}) & Art/Zweck der Aktivität & wird gelesen, als Code (z.B. 7 = HOME) &\tabularnewline
 observed-TripDuration & int {[}min{]} & erwartete Wegedauer zur Aktivität & Platzhalter, immer -1 (actiTopp-Wert wird nicht mehr durchgereicht); wird gelesen &\tabularnewline
 startTime & int {[}min{]} & Beginn der Aktivität in Minuten seit Simulationsbeginn & wird gelesen &\tabularnewline
 duration & int {[}min{]} & Dauer der Aktivität & wird gelesen &\tabularnewline
 tournr & int & laufende Nummer der Aktivität & wird pro Person bei 0 beginnend für jede Aktivität hochgezählt (keine Tour-Nummer mehr); wird nicht gelesen &\tabularnewline
 % CHECK: legacy Bedeutung von tournr: "erhöht sich vor und nach jeder HOME Aktivität um 1" gilt in 1.2.0 nicht mehr
-isMainActivity & bool & gibt an, ob es sich um die Haupt-Aktivität der Tour handelt & alt-mobiTopp, immer false; wird nicht gelesen &\tabularnewline
+is\-Main\-Activity & bool & gibt an, ob es sich um die Haupt-Aktivität der Tour handelt & alt-mobiTopp, immer false; wird nicht gelesen &\tabularnewline
 isSupertour & bool &  & alt-mobiTopp, immer false; wird nicht gelesen &\tabularnewline
 \bottomrule
 \end{longtable}
@@ -191,13 +196,17 @@ isSupertour & bool &  & alt-mobiTopp, immer false; wird nicht gelesen &\tabularn
 \subsection{\texorpdfstring{\protect\hyperlink{carscsv}{}car.csv}{car.csv}}\label{cars.csv}}
 
 In der car.csv Datei fehlen einige Spaltenüberschriften: nach \code{carType} folgt nur noch die
-Überschrift \code{car attributes}, die restlichen Spalten haben keinen Namen. Diese sind
-hier kursiv dargestellt. Das Kurzzeitmodul liest diese Spalten über ihren Index
-(\code{CarColumns}: Segment = Index 7, Kapazität = Index 8). Mögliche Antriebsarten sind
+Überschrift \code{car attributes}, die restlichen Spalten haben keinen Namen.
+Diese sind
+hier kursiv dargestellt.
+Das Kurzzeitmodul liest diese Spalten über ihren Index
+(\code{CarColumns}: Segment = Index 7, Kapazität = Index 8).
+Mögliche Antriebsarten sind
 Verbrenner- (\textbf{conventional}), Batterieelektrische- (\textbf{bev}) und
 Hybride- (\textbf{erev}) Fahrzeuge; im Tutorial werden nur \textbf{conventional} Fahrzeuge erzeugt.
 
-Fahrzeuge gehören immer dem Haushalt. Für die Erzeugung eines Fahrzeugs
+Fahrzeuge gehören immer dem Haushalt.
+Für die Erzeugung eines Fahrzeugs
 werden jedoch Attribute einer Person verwendet (mainUserId).
 % CHECK: Die folgenden Regeln beschreiben das PersonalCarOwnershipModel des legacy mobiTopp.
 % In 1.2.0 wird die Anzahl der Autos je Haushalt im Langzeitmodul (assignAmountOfCars) bestimmt;
@@ -206,7 +215,8 @@ werden jedoch Attribute einer Person verwendet (mainUserId).
 % \href{https://gitlab.ifv.kit.edu/mobiTopp/mobiTopp/-/blob/master/mobitopp/src/main/java/edu/kit/ifv/mobitopp/populationsynthesis/carownership/PersonalCarOwnershipModel.java}{\texttt{PersonalCarOwnershipModel}}.
 Im legacy mobiTopp wurde abhängig von
 der Anzahl der Autos eine Person aus dem Haushalt ausgewählt
-(mainUserId). Dabei wurde nach folgenden Regeln vorgegangen:
+(mainUserId).
+Dabei wurde nach folgenden Regeln vorgegangen:
 
 \begin{enumerate}
 \tightlist
@@ -240,18 +250,19 @@ der Anzahl der Autos eine Person aus dem Haushalt ausgewählt
   \end{itemize}
 \item
   Sollten keine Führerscheinbesitzer im Haushalt sein (z.B. durch ein
-  Datenartefakt), werden alle erwachsenen Personen verwendet. Die
+  Datenartefakt), werden alle erwachsenen Personen verwendet.
+  Die
   restlichen Regeln gelten dann analog.
 \end{enumerate}
 
 \hyperlink{inhaltsverzeichnis}{Back to Top}
 
 \begin{longtable}[]{@{}
-p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
-p{3cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
+>{\raggedright\arraybackslash}p{3cm}
 @{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung & Verknüpfungen\tabularnewline
@@ -279,7 +290,7 @@ carType & conventional, bev, erev & Antriebsart & wird gelesen &\tabularnewline
 % ein Agent als Startaktivität nicht zuhause ist, kann er das Auto dann
 % nicht nutzen?} &\tabularnewline
 \emph{segment} & \hyperlink{carsegment}{Segment} & Fahrzeugsegment & als Name (z.B. SMALL); wird gelesen (Index 7) &\tabularnewline
-\emph{capacity} & int {[}\#Personen{]} & Personen-Kapazität & wird gelesen (Index 8) &\tabularnewline
+\emph{capacity} & int {[}\#\allowbreak{}Personen{]} & Personen-Kapazität & wird gelesen (Index 8) &\tabularnewline
 \emph{currentMilage} & float {[}km{]} & bisher zurückgelegte Strecke & Platzhalter, immer 0.0; wird nicht gelesen &\tabularnewline
 \emph{current-FuelLevel} & float {[}0,1{]} & aktuelle Füllstand des
 (Verbrenner)-Tanks & Platzhalter, immer 1.0; wird nicht gelesen &\tabularnewline
@@ -305,16 +316,17 @@ carType & conventional, bev, erev & Antriebsart & wird gelesen &\tabularnewline
 \subsection{\texorpdfstring{\protect\hyperlink{fixeddestinationcsv}{}fixeddestination.csv}{fixeddestination.csv}}\label{fixeddestination.csv}}
 
 Feste Ziele (Arbeits- und Ausbildungsorte), die im Langzeitmodul durch \code{assignFixedDestinations}
-zugewiesen werden. Im Kurzzeitmodul werden damit die Orte der geplanten Aktivitäten des
+zugewiesen werden.
+Im Kurzzeitmodul werden damit die Orte der geplanten Aktivitäten des
 jeweiligen Typs gesetzt (\code{fixedDestinations(\ldots)}).
 
 \hyperlink{inhaltsverzeichnis}{Back to Top}
 
 \begin{longtable}[]{@{}
-p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
 p{3cm}@{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung & Verknüpfungen\tabularnewline
@@ -325,7 +337,7 @@ person-Number & int & Personen ID aus Erhebungsdaten & Platzhalter, immer -1 &\t
 household-Oid & int & Haushalt der Person & & \hyperlink{householdcsv}{householdId}\tabularnewline
 household-Year & int {[}Jahr{]} & Jahr der Haushaltsbefragung & Platzhalter, immer 1970 &\tabularnewline
 household-Number & int & Haushalts-ID aus den Erhebungsdaten & Platzhalter, immer -1 &\tabularnewline
-activityType & \hyperlink{activitytype}{ActivityType} & Aktivität, für die das feste Ziel dient & als Name (z.B. WORK), nicht als Code; wird gelesen &\tabularnewline
+activity\-Type & \hyperlink{activitytype}{ActivityType} & Aktivität, für die das feste Ziel dient & als Name (z.B. WORK), nicht als Code; wird gelesen &\tabularnewline
 zoneId & int & Verkehrszelle des festen Ziels & wird gelesen & \hyperlink{zonescsv}{id}\tabularnewline
 location & Location & Ort des festen Ziels & Format \code{(lat, lon: roadId, roadPosition)}, siehe Hinweis oben; wird gelesen &\tabularnewline
 locationX & float & x-Koordinate (Längengrad) des Ziels & wird nicht gelesen &\tabularnewline
@@ -342,11 +354,11 @@ locationY & float & y-Koordinate (Breitengrad) des Ziels & wird nicht gelesen &\
 \hyperlink{inhaltsverzeichnis}{Back to Top}
 
 \begin{longtable}[]{@{}
-p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
-p{3cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
+>{\raggedright\arraybackslash}p{3cm}
 @{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung &
@@ -354,14 +366,14 @@ Verknüpfungen\tabularnewline
 \midrule
 \endhead
 householdId & int & eindeutiger Schlüssel & wird gelesen & Referenzen:
-\hyperlink{carscsv}{car\#ownerId};
-\hyperlink{fixeddestinationcsv}{fixeddestination\#householdOid};
-\hyperlink{personcsv}{person\#householdId}\tabularnewline
+\hyperlink{carscsv}{car\#\allowbreak{}ownerId};
+\hyperlink{fixeddestinationcsv}{fixeddestination\#\allowbreak{}householdOid};
+\hyperlink{personcsv}{person\#\allowbreak{}householdId}\tabularnewline
 % CHECK: demandsimulation.csv enthält keine householdOid Spalte mehr (Referenz entfernt)
 
 year & int {[}Jahr{]} & Jahr der Haushaltsbefragung & Platzhalter, immer 1970; wird gelesen &\tabularnewline
 
-household-Number & int & Haushalts-ID aus den Befragungsdaten & Platzhalter, immer $-2^{31}$ (Int.MIN\_VALUE); wird gelesen &\tabularnewline
+household-Number & int & Haushalts-ID aus den Befragungsdaten & Platzhalter, immer $-2^{31}$ (Int.MIN\_\allowbreak{}VALUE); wird gelesen &\tabularnewline
 
 domCode & \hyperlink{domcode}{DomCode} & Wurde im alten Stuttgartmodell als Randbedingung bei der Ziehung der Haushalte verwendet. Beinhaltet ein Kreuzprodukt aus Haushaltsgröße und PKW im Haushalt & Platzhalter, immer -1; wird gelesen &\tabularnewline
 
@@ -370,26 +382,26 @@ type & int (Code von \hyperlink{householdtype}{Household-Type}) & Haushalts-Typ 
 homeZone & int & id der Verkehrszelle, in welcher der Haushalt beheimatet ist & wird gelesen; enthält in 1.2.0 die Zell-Id (nicht mehr den Matrix-Index) & \hyperlink{zonescsv}{id}\tabularnewline
 % CHECK: legacy: homeZone = Matrix-Index der Verkehrszelle (zones.csv#matrixColumn)
 
-actualHomeZone & ZoneId & id der Verkehrszelle, in welcher der Haushalt beheimatet ist & im Format \code{ZoneId(value=6113)}; wird nicht gelesen & \hyperlink{zonescsv}{id}\tabularnewline
+actual\-Home\-Zone & ZoneId & id der Verkehrszelle, in welcher der Haushalt beheimatet ist & im Format \code{ZoneId(value=6113)}; wird nicht gelesen & \hyperlink{zonescsv}{id}\tabularnewline
 
-homeLocation & Location & Position/Koordinate des Haushalts & Format \code{(lat, lon: roadId, roadPosition)}, siehe Hinweis oben; wird gelesen, im Tutorial aber durch \code{assignHouseholdLocation()} ersetzt &\tabularnewline
+home\-Location & Location & Position/Koordinate des Haushalts & Format \code{(lat, lon: roadId, roadPosition)}, siehe Hinweis oben; wird gelesen, im Tutorial aber durch \code{assignHouseholdLocation()} ersetzt &\tabularnewline
 
 homeX & float & x-Koordinate (Längengrad) & wird nicht gelesen &\tabularnewline
 
 homeY & float & y-Koordinate (Breitengrad) & wird nicht gelesen &\tabularnewline
 
-numberOf-NotSimulated-Children & int {[}\#Personen{]} & Anzahl nicht simulierter Kinder des Haushalts & Platzhalter, immer -1; wird nicht gelesen &\tabularnewline
+numberOf-NotSimulated-Children & int {[}\#\allowbreak{}Personen{]} & Anzahl nicht simulierter Kinder des Haushalts & Platzhalter, immer -1; wird nicht gelesen &\tabularnewline
 
-total-Number-OfCars & int {[}\#Fahrzeuge{]} & Anzahl Fahrzeuge des Haushalts & wird nicht gelesen (Fahrzeuge stammen aus \hyperlink{carscsv}{car.csv}) &\tabularnewline
+total-Number-OfCars & int {[}\#\allowbreak{}Fahrzeuge{]} & Anzahl Fahrzeuge des Haushalts & wird nicht gelesen (Fahrzeuge stammen aus \hyperlink{carscsv}{car.csv}) &\tabularnewline
 
 incomeClass &\hyperlink{incomeclass}{IncomeClass} & Einkommensklasse & Platzhalter, immer 5; wird nicht gelesen &\tabularnewline
  economical-Status & int (Code von \hyperlink{economicalstatus}{Economical-Status}) & Ökonomischer Status & wird gelesen &\tabularnewline
 
 canCharge-Privately & bool & gibt an, ob der Haushalt einen privaten Ladepunkt für E-PKW besitzt & Platzhalter, immer true; wird nicht gelesen &\tabularnewline
 
-nominalSize & int {[}\#Personen{]} & Anzahl Personen des Haushalts & wird nicht gelesen &\tabularnewline
+nominalSize & int {[}\#\allowbreak{}Personen{]} & Anzahl Personen des Haushalts & wird nicht gelesen &\tabularnewline
 
-numberOf-Minors & int {[}\#Personen{]} & Anzahl minderjähriger (\textless 18 Jahre) Personen des Haushalts & wird nicht gelesen &\tabularnewline
+numberOf-Minors & int {[}\#\allowbreak{}Personen{]} & Anzahl minderjähriger (\textless 18 Jahre) Personen des Haushalts & wird nicht gelesen &\tabularnewline
 
 income & float {[}€{]} & monatliches Netto Einkommen des Haushalts in € & wird gelesen &\tabularnewline
 
@@ -437,11 +449,11 @@ income & float {[}€{]} & monatliches Netto Einkommen des Haushalts in € & wi
 \hyperlink{inhaltsverzeichnis}{Back to Top}
 
 \begin{longtable}[]{@{}
-p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
-p{3cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
+>{\raggedright\arraybackslash}p{3cm}
 @{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung &
@@ -449,11 +461,11 @@ Verknüpfungen\tabularnewline
 \midrule
 \endhead
 personId & int & eindeutiger Schlüssel & wird gelesen & Referenzen:
-\hyperlink{activitycsv}{activity\#personId};
-\hyperlink{carscsv}{car\#mainUserId};
-\hyperlink{carscsv}{car\#personalUserId};
-\hyperlink{fixeddestinationcsv}{fixeddestination\#personOid};
-\hyperlink{demandsimulationresultcsv}{demandsimulation\#personId}\tabularnewline
+\hyperlink{activitycsv}{activity\#\allowbreak{}personId};
+\hyperlink{carscsv}{car\#\allowbreak{}mainUserId};
+\hyperlink{carscsv}{car\#\allowbreak{}personalUserId};
+\hyperlink{fixeddestinationcsv}{fixeddestination\#\allowbreak{}personOid};
+\hyperlink{demandsimulationresultcsv}{demandsimulation\#\allowbreak{}personId}\tabularnewline
 % CHECK: die legacy Dateien demandSimulationResultActivity, demandSimulationResultCar,
 % demandSimulationRoute, demandSimulationStateChange und ptTimes werden in 1.2.0 nicht mehr geschrieben
 % (Referenzen entfernt)
@@ -509,16 +521,17 @@ mobility-Provider-Customership & \{Name=bool, \ldots\} & Mitgliedschaften bei Mo
 
 \hyperlink{inhaltsverzeichnis}{Back to Top}
 
-Überprüfung der Bevölkerungssynthese (IPU) gegen die Randbedingungen je Zelle. Wird nur geschrieben,
+Überprüfung der Bevölkerungssynthese (IPU) gegen die Randbedingungen je Zelle.
+Wird nur geschrieben,
 wenn \code{logIpuResults} in der \code{RastattLongTermConfig} aktiviert ist (Pfad: \code{ipuRelativePath}).
 Im Gegensatz zu den anderen Dateien sind die Werte in Anführungszeichen und mit \code{,} getrennt.
 
 \begin{longtable}[]{@{}
-p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
-p{3cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
+>{\raggedright\arraybackslash}p{3cm}
 @{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung &
@@ -526,7 +539,7 @@ Verknüpfungen\tabularnewline
 \midrule
 \endhead
 area & ZoneId & Verkehrszelle & im Format \code{ZoneId(value=6113)} & \hyperlink{zonescsv}{id}\tabularnewline
-logicIdentifier & String & Beschreibung der Randbedingung & z.B. \code{Household Type == SINGLE\_HH\_WITH\_CHILDREN} &\tabularnewline
+logic\-Identifier & String & Beschreibung der Randbedingung & z.B. \code{Household Type == SINGLE\_HH\_WITH\_CHILDREN} &\tabularnewline
 total & float & Sollwert der Randbedingung in der Zelle & &\tabularnewline
 actual & float & erreichter Wert der synthetisierten Bevölkerung & &\tabularnewline
 % CHECK: Bedeutung von total (Sollwert) / actual (Istwert) aus den Daten abgeleitet, nicht im Code geprüft
@@ -543,8 +556,10 @@ actual & float & erreichter Wert der synthetisierten Bevölkerung & &\tabularnew
 \hyperlink{inhaltsverzeichnis}{Back to Top}
 
 Pfad im Tutorial: \code{results/long-term-modernized/} (\code{RastattLongTermConfig.modernizedOutputDirectory}).
-Das neue Standard-Format des Langzeitmoduls (\code{writeStandardOutputCSV(\ldots)}). Es enthält nur die
-tatsächlich modellierten Attribute ohne legacy Platzhalter. Einige Werte werden derzeit noch über ihre
+Das neue Standard-Format des Langzeitmoduls (\code{writeStandardOutputCSV(\ldots)}).
+Es enthält nur die
+tatsächlich modellierten Attribute ohne legacy Platzhalter.
+Einige Werte werden derzeit noch über ihre
 Kotlin \code{toString()} Darstellung geschrieben (z.B. \code{Currency(rawValue=2250.0)},
 \code{Distance(rawValue=...)}, \code{ZoneId(value=...)}). Diese Dateien werden vom Kurzzeitmodul des
 Tutorials nicht gelesen.
@@ -553,11 +568,11 @@ Tutorials nicht gelesen.
 \subsection{\texorpdfstring{\protect\hyperlink{modernizedhouseholdcsv}{}household.csv}{household.csv}}\label{modernized-household.csv}}
 
 \begin{longtable}[]{@{}
-p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
-p{3cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
+>{\raggedright\arraybackslash}p{3cm}
 @{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung &
@@ -565,14 +580,14 @@ Verknüpfungen\tabularnewline
 \midrule
 \endhead
 id & int & eindeutiger Schlüssel des synthetisierten Haushalts & entspricht householdId im legacy Format & \hyperlink{householdcsv}{householdId}\tabularnewline
-amountOfCars & int {[}\#Fahrzeuge{]} & Anzahl Fahrzeuge des Haushalts & &\tabularnewline
-economicStatus & \hyperlink{economicalstatus}{Economical-Status} & Ökonomischer Status & als Name (z.B. MIDDLE) &\tabularnewline
+amount\-Of\-Cars & int {[}\#\allowbreak{}Fahrzeuge{]} & Anzahl Fahrzeuge des Haushalts & &\tabularnewline
+economic\-Status & \hyperlink{economicalstatus}{Economical-Status} & Ökonomischer Status & als Name (z.B. MIDDLE) &\tabularnewline
 householdId & int & Id des Erhebungs-Haushalts, aus dem der Haushalt gezogen wurde & &\tabularnewline
 household-IncomeClass & int & Einkommensklasse & &\tabularnewline
 income & Currency & monatliches Netto Einkommen des Haushalts & z.B. \code{Currency(rawValue=2250.0)} (€) &\tabularnewline
 location & x,y,ZoneId & Wohnort des Haushalts & Längengrad, Breitengrad, Zelle &\hyperlink{zonescsv}{id}\tabularnewline
-regioStar & RegioStaR & Raumtyp der Zelle & als Name (z.B. MEDIUM\_CITIES\_URBAN\_AREA\_OF\_A\_CITY\_REGION) &\tabularnewline
-type & \hyperlink{householdtype}{Household-Type} & Haushalts-Typ & als Name (z.B. SINGLE\_HH) &\tabularnewline
+regioStar & RegioStaR & Raumtyp der Zelle & als Name (z.B. \code{MEDIUM\_CITIES\_URBAN\_AREA\_OF\_A\_CITY\_REGION}) &\tabularnewline
+type & \hyperlink{householdtype}{Household-Type} & Haushalts-Typ & als Name (z.B. SINGLE\_\allowbreak{}HH) &\tabularnewline
 \bottomrule
 \end{longtable}
 
@@ -583,11 +598,11 @@ Die Spalte \code{personId} kommt zweimal vor: die erste ist der Schlüssel der s
 die zweite die Id der Person in der Erhebung.
 
 \begin{longtable}[]{@{}
-p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
-p{3cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
+>{\raggedright\arraybackslash}p{3cm}
 @{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung &
@@ -598,12 +613,12 @@ personId & int & eindeutiger Schlüssel der synthetisierten Person & & \hyperlin
 householdId & int & Haushalt der Person & & \hyperlink{modernizedhouseholdcsv}{id}\tabularnewline
 age & int {[}Jahre{]} & Alter & &\tabularnewline
 distance-Education & Distance & Distanz zum Ausbildungsort aus der Erhebung & z.B. \code{Distance(rawValue=5400000000)} &\tabularnewline
-distanceWork & Distance & Distanz zum Arbeitsort aus der Erhebung & &\tabularnewline
+distance\-Work & Distance & Distanz zum Arbeitsort aus der Erhebung & &\tabularnewline
 % CHECK: Einheit von Distance.rawValue (interne Einheit der kotlin-units Bibliothek) nicht geprüft
 employment & \hyperlink{employment}{Employment} & Beschäftigungs-Status & als Name &\tabularnewline
 hasBicycle & bool & Fahrradbesitz & &\tabularnewline
 hasLicence & bool & Führerscheinbesitz & &\tabularnewline
-hasTransitPass & bool & Besitz einer ÖV-Zeitkarte & &\tabularnewline
+has\-Transit\-Pass & bool & Besitz einer ÖV-Zeitkarte & &\tabularnewline
 personId & int & Id der Person in der Erhebung & zweite Spalte mit gleichem Namen &\tabularnewline
 sex & \hyperlink{gender}{Gender} & Geschlecht & als Name &\tabularnewline
 \bottomrule
@@ -613,11 +628,11 @@ sex & \hyperlink{gender}{Gender} & Geschlecht & als Name &\tabularnewline
 \subsection{\texorpdfstring{\protect\hyperlink{modernizedactivitiescsv}{}activities.csv}{activities.csv}}\label{modernized-activities.csv}}
 
 \begin{longtable}[]{@{}
-p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
-p{3cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
+>{\raggedright\arraybackslash}p{3cm}
 @{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung &
@@ -627,7 +642,7 @@ Verknüpfungen\tabularnewline
 personId & int & Person, welche die Aktivität plant & & \hyperlink{modernizedpersoncsv}{personId}\tabularnewline
 start-TimeMinutes & int {[}min{]} & Beginn der Aktivität in Minuten seit Simulationsbeginn & &\tabularnewline
 duration-Minutes & int {[}min{]} & Dauer der Aktivität & &\tabularnewline
-activityType & int (Code von \hyperlink{activitytype}{ActivityType}) & Art/Zweck der Aktivität & &\tabularnewline
+activity\-Type & int (Code von \hyperlink{activitytype}{ActivityType}) & Art/Zweck der Aktivität & &\tabularnewline
 \bottomrule
 \end{longtable}
 
@@ -635,11 +650,11 @@ activityType & int (Code von \hyperlink{activitytype}{ActivityType}) & Art/Zweck
 \subsection{\texorpdfstring{\protect\hyperlink{modernizedcarscsv}{}cars.csv}{cars.csv}}\label{modernized-cars.csv}}
 
 \begin{longtable}[]{@{}
-p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
-p{3cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
+>{\raggedright\arraybackslash}p{3cm}
 @{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung &
@@ -655,11 +670,11 @@ carId & CarId & Schlüssel des Fahrzeugs & im Format \code{CarId(value=1)} &\tab
 \subsection{\texorpdfstring{\protect\hyperlink{modernizedfixeddestinationscsv}{}fixeddestinations.csv}{fixeddestinations.csv}}\label{modernized-fixeddestinations.csv}}
 
 \begin{longtable}[]{@{}
-p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
-p{3cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
+>{\raggedright\arraybackslash}p{3cm}
 @{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung &
@@ -667,7 +682,7 @@ Verknüpfungen\tabularnewline
 \midrule
 \endhead
 personId & int & Person mit festem Ziel & & \hyperlink{modernizedpersoncsv}{personId}\tabularnewline
-activityType & int (Code von \hyperlink{activitytype}{ActivityType}) & Aktivität, für die das feste Ziel dient & als Code (im legacy Format als Name) &\tabularnewline
+activity\-Type & int (Code von \hyperlink{activitytype}{ActivityType}) & Aktivität, für die das feste Ziel dient & als Code (im legacy Format als Name) &\tabularnewline
 location-ZoneId & int & Verkehrszelle des festen Ziels & keine Koordinaten & \hyperlink{zonescsv}{id}\tabularnewline
 \bottomrule
 \end{longtable}
@@ -692,13 +707,14 @@ in das Arbeitsverzeichnis (Spalten \code{location\_x; location\_y; zone; purpose
 \hyperlink{inhaltsverzeichnis}{Back to Top}
 
 Eine Zeile pro durchgeführtem Leg (Modellschritt \code{writeTrips()}, \code{StandardCSVLegWriter}).
-Die Spalten-Reihenfolge entspricht der Datei. Auskommentierte Spalten stammen aus dem legacy mobiTopp
+Die Spalten-Reihenfolge entspricht der Datei.
+Auskommentierte Spalten stammen aus dem legacy mobiTopp
 und werden nicht mehr geschrieben.
 
 \begin{longtable}[]{@{}p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
 p{3cm}@{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung &
@@ -716,14 +732,14 @@ legId & int & laufende Nummer des Legs pro Person & bei 0 beginnend; eindeutig n
 
 personId & int & Personen-Id der Person die das Leg durchführt & & \hyperlink{personcsv}{personId}\tabularnewline
 
-duration\_sec & int {[}sec{]} & Dauer des Legs & &\tabularnewline
+duration\_\allowbreak{}sec & int {[}sec{]} & Dauer des Legs & &\tabularnewline
 
 mode & int (Code von \hyperlink{mode}{Mode}) & Verkehrsmittel des Legs & als Code &\tabularnewline
 
-activityType & int (Code von \hyperlink{activitytype}{ActivityType}) & Art/Zweck der nächsten Aktivität & als Code; "-" wenn auf das Leg keine Aktivität folgt &\tabularnewline
+activity\-Type & int (Code von \hyperlink{activitytype}{ActivityType}) & Art/Zweck der nächsten Aktivität & als Code; "-" wenn auf das Leg keine Aktivität folgt &\tabularnewline
 
-tripStart\_sec & int {[}sec{]} & Beginn des Legs & Sekunden seit Simulationsbeginn (im Tutorial Montag 00:00 Uhr) &\tabularnewline
-tripEnd\_sec & int {[}sec{]} & Ende des Legs & Sekunden seit Simulationsbeginn (im Tutorial Montag 00:00 Uhr) &\tabularnewline
+tripStart\_\allowbreak{}sec & int {[}sec{]} & Beginn des Legs & Sekunden seit Simulationsbeginn (im Tutorial Montag 00:00 Uhr) &\tabularnewline
+tripEnd\_\allowbreak{}sec & int {[}sec{]} & Ende des Legs & Sekunden seit Simulationsbeginn (im Tutorial Montag 00:00 Uhr) &\tabularnewline
 
 % activity-Number & int & Nummer der nächsten Aktivität & wird pro Person
 % und Tag von 1 beginnend hochgezählt &\tabularnewline
@@ -737,9 +753,9 @@ ZoneStart & int & Verkehrszelle in welcher das Leg beginnt & & \hyperlink{zonesc
 
 ZoneEnd & int & Verkehrszelle in welcher das Leg endet & & \hyperlink{zonescsv}{id}\tabularnewline
 
-distance\_km & float {[}km{]} & Distanz zwischen Start und Ziel & aus der Impedanz (Distanz-Matrix des Verkehrsmittels), nicht die tatsächlich gefahrene Route &\tabularnewline
+distance\_\allowbreak{}km & float {[}km{]} & Distanz zwischen Start und Ziel & aus der Impedanz (Distanz-Matrix des Verkehrsmittels), nicht die tatsächlich gefahrene Route &\tabularnewline
 
-cost\_euro & float {[}€{]} & Kosten des Legs & aus der Impedanz (Kosten-Matrix des Verkehrsmittels) zum Startzeitpunkt; neu in 1.2.0 &\tabularnewline
+cost\_\allowbreak{}euro & float {[}€{]} & Kosten des Legs & aus der Impedanz (Kosten-Matrix des Verkehrsmittels) zum Startzeitpunkt; neu in 1.2.0 &\tabularnewline
 
 % mainMode & \hyperlink{mode}{Mode} &
 % Hauptverkehrsmittel des Trips zu dem das Leg gehört & &\tabularnewline
@@ -1172,26 +1188,26 @@ Pfad im Tutorial: \code{data/zone-repository/zones.csv} (im Repository als \code
 Werte stehen in Anführungszeichen und sind mit \code{;} getrennt.
 
 \begin{longtable}[]{@{}p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
 p{3cm}@{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung &
 Verknüpfungen\tabularnewline
 \midrule
 \endhead
-matrixColumn & int & eindeutiger Spalten-Index der Verkehrszelle in
+matrix\-Column & int & eindeutiger Spalten-Index der Verkehrszelle in
 Matrizen & von 0 beginnend kontinuierlich hochzählend; wird vom Zonen-Parser nicht gelesen, die Matrizen werden über die Zell-Id zugeordnet & \tabularnewline
 % CHECK: legacy Referenzen auf matrixColumn (cars#zone, fixedDestination#zoneId, household#homeZone,
 % opportunity#zoneId) gelten in 1.2.0 nicht mehr: diese Spalten enthalten die Zell-Id bzw. existieren nicht mehr
 id & int & eindeutige Id der Verkehrszelle & z.B. 6113 & Referenzen:
-\hyperlink{householdcsv}{household\#homeZone};
-\hyperlink{fixeddestinationcsv}{fixeddestination\#zoneId};
-\hyperlink{attractivitiescsv}{attractivities\#zoneId};
-\hyperlink{stationscsv}{bikesharing-properties\#zoneId};
-\hyperlink{demandsimulationresultcsv}{demandsimulation\#ZoneStart};
-\hyperlink{demandsimulationresultcsv}{demandsimulation\#ZoneEnd};
+\hyperlink{householdcsv}{household\#\allowbreak{}homeZone};
+\hyperlink{fixeddestinationcsv}{fixeddestination\#\allowbreak{}zoneId};
+\hyperlink{attractivitiescsv}{attractivities\#\allowbreak{}zoneId};
+\hyperlink{stationscsv}{bikesharing-properties\#\allowbreak{}zoneId};
+\hyperlink{demandsimulationresultcsv}{demandsimulation\#\allowbreak{}ZoneStart};
+\hyperlink{demandsimulationresultcsv}{demandsimulation\#\allowbreak{}ZoneEnd};
 % \hyperlink{demandsimulationresultcsv}{demandSimulationResult\#homeZone};
 % \hyperlink{demandsimulationresultcsv}{demandSimulationResult\#perviousActivityZone};
 % \hyperlink{demandsimulationresultcsv}{demandSimulationResult\#nextActivityZone};
@@ -1211,11 +1227,11 @@ regionType & int (Code von \hyperlink{regiontype}{RegionType}) & Regionstyp & z.
 
 classification & 'studyArea', 'extendedStudyArea', 'outlyingArea' & Untersuchungsart der Verkehrszelle & &\tabularnewline
 
-parkingPlaces & int & Anzahl Parkplätze der Verkehrszelle & &\tabularnewline
+parking\-Places & int & Anzahl Parkplätze der Verkehrszelle & &\tabularnewline
 
 centroid-Location & Location & Position/Koordinaten des Schwerpunkts der Verkehrszelle & Format \code{(lon,lat: roadId, roadPosition)}, d.h. hier steht der Längengrad zuerst (vgl. Hinweis zu Location-Spalten) &\tabularnewline
 
-isDestination & bool & gibt an ob die Zelle als mögliches Ziel dient & &\tabularnewline
+is\-Destination & bool & gibt an ob die Zelle als mögliches Ziel dient & &\tabularnewline
 
 relief & float &  & &\tabularnewline
 
@@ -1229,13 +1245,14 @@ relief & float &  & &\tabularnewline
 
 Pfad im Tutorial: \code{data/zone-repository/attractivities.csv} (\code{attractivitiesCSV}; im Repository als
 \code{attractivities.csv.bz2}). Attraktivität jeder Verkehrszelle je Aktivitätstyp, wird von
-\code{loadAttractivenessModelFromCsv} für die Zielwahl eingelesen. Ersetzt die Attraktivitäten aus
+\code{loadAttractivenessModelFromCsv} für die Zielwahl eingelesen.
+Ersetzt die Attraktivitäten aus
 der früheren opportunity.csv. Im Tutorial-Datensatz wird ein Dezimalkomma verwendet.
 
 \begin{longtable}[]{@{}p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
 p{3cm}@{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung &
@@ -1364,21 +1381,22 @@ Attractivity: \textless Typ\textgreater{} & float & Attraktivität der Zelle fü
 Pfad im Tutorial: \code{data/zone-repository/sharing/bikesharing-properties.csv} (\code{bikeSharingStations}).
 Sharing-Stationen (bzw. Free-Floating-Zonen), eingelesen durch \code{sharingProviders \{ loadSharingProviders(bikeSharingProviderCsv(\ldots)) \}}.
 Jede Zeile beschreibt eine Station; alle Zeilen mit gleichem Anbieter-Namen gehören zu einem
-Sharing-Anbieter. Die Spaltennamen sind im Parser konfigurierbar (\code{SharingProviderByStationCsvColumns});
+Sharing-Anbieter.
+Die Spaltennamen sind im Parser konfigurierbar (\code{SharingProviderByStationCsvColumns});
 die Tabelle nennt zuerst den Standard-Namen und in Klammern den Namen in der Tutorial-Datei.
 
 \begin{longtable}[]{@{}p{2.5cm}
-p{2.5cm}
-p{5cm}
-p{4cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\raggedright\arraybackslash}p{4.3cm}
+>{\raggedright\arraybackslash}p{4cm}
 p{3cm}@{}}
 \toprule
 Spalte & Wertebereich & Beschreibung & Bemerkung &
 Verknüpfungen\tabularnewline
 \midrule
 \endhead
-owner (system) & String & Name des Sharing-Anbieters & z.B. BIKESHARING; Mitgliedschaften in person.csv beziehen sich auf diesen Namen & \hyperlink{personcsv}{mobilityProviderCustomership}\tabularnewline
-numVehicles (num\_vehicles) & int & initiale Anzahl Fahrzeuge an der Station & &\tabularnewline
+owner (system) & String & Name des Sharing-Anbieters & z.B. BIKESHARING; Mitgliedschaften in person.csv beziehen sich auf diesen Namen & \hyperlink{personcsv}{mobility\-Provider\-Customership}\tabularnewline
+numVehicles (num\_\allowbreak{}vehicles) & int & initiale Anzahl Fahrzeuge an der Station & &\tabularnewline
 uid (zoneId) & String & eindeutige Id der Station & im Tutorial die Zell-Id &\tabularnewline
 name (zoneId) & String & Name der Station & im Tutorial die Zell-Id &\tabularnewline
 zone (zoneId) & int & Id der Verkehrszelle, in der sich die Station befindet & & \hyperlink{zonescsv}{id}\tabularnewline
@@ -1386,7 +1404,8 @@ zone (zoneId) & int & Id der Verkehrszelle, in der sich die Station befindet & &
 \end{longtable}
 
 Die Position der Station ist standardmäßig der Schwerpunkt ihrer Verkehrszelle (\code{locationParser}),
-alternativ können Koordinaten aus x/y-Spalten gelesen werden. Die zu Fuß erreichbaren Zellen
+alternativ können Koordinaten aus x/y-Spalten gelesen werden.
+Die zu Fuß erreichbaren Zellen
 (\code{zonesByFoot}) sind standardmäßig nur die eigene Zelle; im Tutorial alle Zellen im Umkreis von
 500 m (\code{zonesByFootInRadius(500.meters)}), alternativ als Komma-getrennte Liste von Zell-Ids
 (\code{parseCommaSeparatedZones}).

@@ -1,0 +1,322 @@
+\chapter{Wahlmodelle in Kotlin definieren}
+\label{ch:choicemodels}
+
+Die Entscheidungen der Agenten (z.B. Pkw-Besitz, Zeitkartenbesitz, Ziel- und Verkehrsmittelwahl) werden in \mT mit diskreten Wahlmodellen abgebildet.
+Die Parameter dieser Modelle werden in der Regel außerhalb von \mT geschätzt (z.B. mit Apollo in R) und anschließend in das Modell übertragen.
+Typische Ergebnisse einer Schätzung der Verkehrsmittelwahl sind z.B. ein Grundnutzen je Verkehrsmittel sowie der Einfluss von Reisezeit, Kosten, Wegezweck und soziodemographischen Merkmalen.
+
+Im neuen Framework werden Wahlmodelle mit einer Kotlin-DSL (Bibliothek \code{discrete-choice}) direkt im Quellcode beschrieben.
+Ein Wahlmodell besteht aus vier Teilen, die in den folgenden Abschnitten beschrieben werden:
+\begin{enumerate}
+    \item der \textbf{Parameter-Liste} mit den geschätzten Beta-Parametern (\cref{sec:dcm-parameters}),
+    \item den \textbf{Nutzenfunktionen} je Alternative, die Parameter und Einflussfaktoren verknüpfen (\cref{sec:dcm-utility}),
+    \item der \textbf{Modellstruktur}, die festlegt, welche Alternativen es gibt und wie sie angeordnet sind (\cref{sec:dcm-structure}),
+    \item der \textbf{Aufteilungsfunktion}, die aus den Nutzen Wahlwahrscheinlichkeiten berechnet (\cref{sec:dcm-split}).
+\end{enumerate}
+In \cref{sec:dcm-files} ist zusammengefasst, wo die Wahlmodelle des Tutorials liegen und wo sie im Lang- und Kurzzeitmodul verwendet werden.
+
+\section{Parameter}
+\label{sec:dcm-parameters}
+
+Die Parameter eines Modells werden in einer Kotlin \code{data class} gesammelt.
+Für jeden Beta-Parameter wird ein Name und ein (Standard-)Wert eingetragen: \code{val NAME: Double = WERT,}.
+\cref{listing:dcm-parameters} zeigt einen Ausschnitt aus der Parameter-Liste des Zeitkartenmodells.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+data class TicketParameters(
+    val asc_Ticket: Double = -0.312173681653899,
+    val b_hhgro_2: Double = -0.0256945305058742,
+    val b_weibl: Double = 0.0756731876254076,
+    val b_no_fspkw: Double = 0.995492805381457,
+    // ...
+)
+\end{minted}
+\caption{Parameter-Liste des Zeitkartenmodells (Ausschnitt aus \code{commuterticket/TicketChoiceModel.kt})}
+\label{listing:dcm-parameters}
+\end{listing}
+
+Die eingetragenen Werte sind die Standardwerte der Parameter-Liste.
+Für Szenarien oder Kalibrierungsschritte kann eine neue Parameter-Liste angelegt werden, in der nur einzelne Parameter neue Werte erhalten; alle anderen behalten ihren Standardwert (siehe \cref{listing:dcm-scenario}).
+So bleibt nachvollziehbar, welche Parameter gegenüber der Schätzung verändert wurden.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+val modeChoiceScenario1 = ModeChoiceParameters(
+    asc_bike = 25.5,
+    b_tt_ped = 1.2,
+)
+\end{minted}
+\caption{Szenario-Parameter für die Verkehrsmittelwahl (\code{mode/ModeChoiceModel.kt})}
+\label{listing:dcm-scenario}
+\end{listing}
+
+\section{Nutzenfunktionen}
+\label{sec:dcm-utility}
+
+Für jede Alternative wird eine Nutzenfunktion mit \code{option(ALTERNATIVE) \{ choice, sit -> ... \}} definiert.
+Die Funktion erhält meist zwei Argumente:
+\begin{itemize}
+    \item \code{choice}: die Alternative, deren Nutzen berechnet wird (z.B. \code{car}, \code{true}, \code{3} oder eine Verkehrszelle),
+    \item \code{sit}: die Entscheidungssituation, die die Einflussfaktoren (Charakteristiken) enthält.
+\end{itemize}
+Innerhalb der Funktion können die Parameter der Parameter-Liste direkt über ihren Namen verwendet werden.
+Der Rückgabewert ist ein arithmetischer Ausdruck, der den Nutzen der Alternative als \code{Double} ergibt (siehe \cref{listing:dcm-utility}).
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+option(pedestrian) { choice, sit ->
+    asc_ped +
+        age_0_17_on_asc_ped * (sit.age in 0..17) +
+        female_on_asc_ped * (sit.isFemale) +
+        inc_high_on_asc_ped * (sit.householdEconomicStatus in 4..5) +
+        zk_on_asc_ped * sit.hasCommuterTicket +
+        b_tt_ped * sit.travelTimeMinutes(pedestrian)
+}
+\end{minted}
+\caption{Nutzenfunktion für die Alternative Fuß (Ausschnitt aus \code{mode/ModeChoiceModel.kt})}
+\label{listing:dcm-utility}
+\end{listing}
+
+\subsection{Einflussfaktoren}
+\label{sec:dcm-factors}
+
+Einflussfaktoren werden über \code{sit.EIGENSCHAFT} oder \code{sit.EIGENSCHAFT(ARGUMENTE)} abgefragt.
+Eigenschaften, die mit \code{is} oder \code{has} beginnen, sind Wahrheitswerte und werden in Nutzenfunktionen als 0 oder 1 verwendet.
+Kategorische Eigenschaften (z.B. Beschäftigung, Haushaltstyp oder ökonomischer Status) liefern den Code des jeweiligen Code-Plans (siehe \cref{code-plan}).
+Numerische Eigenschaften wie Alter oder Einkommen können direkt verrechnet werden.
+
+Welche Eigenschaften verfügbar sind, hängt vom Modell ab, da jedes Modell seine eigene Art von Situation verwendet.
+Die Eigenschaften sind jeweils in einer eigenen Datei (in \code{src/main/kotlin/}) definiert:
+\begin{itemize}
+    \item \textbf{Anzahl Pkw:} \code{cars/NumberOfCarsCharacteristics.kt}\\
+    Situation \code{NumberOfCarsCharacteristics}
+    \item \textbf{ÖV-Zeitkarte:} \code{commuterticket/TicketCharacteristics.kt}\\
+    Situation \code{TicketCharacteristics}
+    \item \textbf{Bikesharing:} \code{bikesharing/BikesharingCharacteristics.kt}\\
+    Situation \code{BikesharingCharacteristics}
+    \item \textbf{Zielwahl:} \code{destination/DestinationChoiceProperties.kt}\\
+    Situation \code{DestinationAlternative}
+    \item \textbf{Verkehrsmittelwahl:} \code{mode/ModeChoiceProperties.kt}\\
+    Situation \code{ModeChoiceCharacteristics}
+\end{itemize}
+Die Personen- und Haushaltseigenschaften sind für alle Modelle in gleicher Form definiert; \cref{tab:dcm-factors} listet die wichtigsten Eigenschaften auf.
+
+{\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{7.0cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+\caption{Einflussfaktoren in den Nutzenfunktionen (Auswahl)}
+\label{tab:dcm-factors} \\
+\toprule
+Eigenschaft & Typ & Bemerkung \\
+\midrule
+\endhead
+\multicolumn{3}{l}{\textbf{Person}} \\
+\code{age} & Int & \\
+\code{isAgeIn(von, bis)} & 0/1 & \\
+\code{hasBike}, \code{hasCommuterTicket}, \code{hasLicense} & 0/1 & \\
+\code{sex} & Int & männlich = 1, weiblich = 2 \\
+\code{isFemale}, \code{isMale} & 0/1 & \\
+\code{incomeEuro} & Double & \\
+\code{employment} & Int & Code-Plan Employment \\
+\code{isEmploymentFulltime}, \code{isEmploymentParttime}, \code{isEmploymentMarginal}, \code{isEmploymentUnemployed}, \code{isEmploymentStudent}, \code{isEmploymentStudentPrimary}, \code{isEmploymentStudentSecondary}, \code{isEmploymentStudentTertiary}, \code{isEmploymentEducation}, \code{isEmploymentHomekeeper}, \code{isEmploymentRetired}, \code{isEmploymentInfant}, \code{isEmploymentNone}, \code{isEmploymentUnknown} & 0/1 & \\
+\midrule
+\multicolumn{3}{l}{\textbf{Haushalt}} \\
+\code{householdType} & Int & Code-Plan HouseholdType \\
+\code{householdIncomeEuro} & Double & \\
+\code{householdSize}, \code{householdCars}, \code{adultsInHousehold} & Int & \\
+\code{householdEconomicStatus} & Int & Code-Plan EconomicalStatus \\
+\code{isHouseholdEconomicStatusVeryLow}, \code{\dots Low}, \code{\dots Middle}, \code{\dots High}, \code{\dots VeryHigh} & 0/1 & \\
+\midrule
+\multicolumn{3}{l}{\textbf{Weg} (Ziel- und Verkehrsmittelwahl)} \\
+\code{travelTimeMinutes(MODE)}, \code{travelCostEuro(MODE)}, \code{travelDistanceKm(MODE)} & Double & zwischen Start und (potentiellem) Ziel \\
+\code{travelTimeMinutesToFixed(MODE)}, \code{travelCostEuroToFixed(MODE)} & Double & vom Ziel zum nächsten festen Ziel \\
+\code{previousMode} & Int & Code des zuletzt genutzten Verkehrsmittels oder -1 \\
+\code{isPrevModeBike}, \code{isPrevModeCar}, \code{isPrevModePassenger}, \code{isPrevModePedestrian}, \code{isPrevModePublicTransport}, \code{isPrevModePublicBikesharing} & 0/1 & \\
+\midrule
+\multicolumn{3}{l}{\textbf{Aktivität} (Ziel- und Verkehrsmittelwahl)} \\
+\code{purpose} & ActivityType & Code-Plan TutorialActivity \\
+\code{isPurposeWork}, \code{isPurposeBusiness}, \code{isPurposeEducationPrimary}, \code{\dots Secondary}, \code{\dots Tertiary}, \code{isPurposeShoppingDaily}, \code{isPurposeShoppingOther}, \code{isPurposeLeisureIndoor}, \code{isPurposeLeisureOutdoor}, \code{isPurposeService}, \code{isPurposeHome}, \code{isPurposePrivateBusiness}, \code{isPurposePrivateVisit}, \code{isPurposeUndefined} & 0/1 & \\
+\code{isFixedLocationPurpose}, \code{isAnyShoppingPurpose}, \code{isAnyEducationPurpose}, \code{isAnyLeisurePurpose} & 0/1 & Zielwahl \\
+\midrule
+\multicolumn{3}{l}{\textbf{Verkehrsmittelverfügbarkeit} (Zielwahl)} \\
+\code{isPedAvailable}, \code{isBikeAvailable}, \code{isCarAvailable}, \code{isPassengerAvailable}, \code{isPutAvailable}, \code{isBikesharingAvailable} & 0/1 & siehe \cref{sec:fw-availability} \\
+\bottomrule
+\end{longtable}
+}
+
+Daneben gibt es modellspezifische Eigenschaften, z.B. \code{homeRegionType} und \code{householdNumberOfLicense} im Pkw-Modell, \code{householdMembersBetween(von, bis)} im Zeitkartenmodell sowie \code{attractivity} und die Logsums in der Zielwahl.
+% Hinweis: Auf den Seminar-Folien heißen einige Eigenschaften abweichend (adiltsInHousehold, isPreviousModeX, isAnyLeasurePurpose); maßgeblich sind die Namen im Quellcode.
+
+Fehlt ein Einflussfaktor, kann er als Kotlin-Erweiterungseigenschaft in der jeweiligen Datei aus \cref{sec:dcm-factors} ergänzt werden.
+\cref{listing:dcm-new-factor} zeigt ein Beispiel für die Verkehrsmittelwahl.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+// in mode/ModeChoiceProperties.kt
+val ModeChoiceCharacteristics.isSenior: Boolean
+    get() = age >= 65
+
+// Verwendung in einer Nutzenfunktion
+b_senior_on_asc_bike * sit.isSenior
+\end{minted}
+\caption{Neuer Einflussfaktor als Erweiterungseigenschaft}
+\label{listing:dcm-new-factor}
+\end{listing}
+
+\subsection{Operatoren}
+\label{sec:dcm-operators}
+
+In den Nutzenfunktionen können alle Kotlin-Ausdrücke verwendet werden.
+Häufig benötigt werden:
+\begin{itemize}
+    \item \textbf{Numerische Operatoren:} \code{a + b}, \code{a - b}, \code{a * b}, \code{a / b}, Klammern \code{(a + b) * c} und Negation \code{-a}.
+    Mathematische Funktionen wie \code{exp(a)}, \code{ln(a)}, \code{min(a, b)} oder \code{max(a, b)} stehen über \code{import kotlin.math.*} zur Verfügung\footnote{\url{https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.math/}}.
+    \item \textbf{Indikatorfunktion:} Wird ein Wahrheitswert mit einer Zahl multipliziert (\code{(BEDINGUNG) * TERM} oder \code{TERM * (BEDINGUNG)}), wird er als 1 (wahr) bzw. 0 (falsch) interpretiert.
+    Die dafür nötigen Operatoren sind in \code{util/Util.kt} definiert; mit \code{.D} bzw. \code{.I} kann ein Wahrheitswert auch explizit in 1.0/0.0 bzw. 1/0 umgewandelt werden.
+    \item \textbf{Fallunterscheidung:} \code{if (BEDINGUNG) a else b} ergibt den Wert von \code{a}, wenn die Bedingung wahr ist, sonst den Wert von \code{b}.
+    \item \textbf{Logische Operatoren:} Oder \code{a || b}, Und \code{a \&\& b}, Klammern \code{(a || b) \&\& c} und Negation \code{!a}.
+    \item \textbf{Vergleiche:} \code{a < b}, \code{a <= b}, \code{a == b}, \code{a >= b}, \code{a > b}, \code{a != b} (ungleich).
+    \item \textbf{Intervalle und Listen:} \code{a in b..c} prüft, ob \code{a} zwischen \code{b} und \code{c} liegt (inklusive); \code{a in listOf(1, 2, 7, 8)} prüft, ob \code{a} in der Liste enthalten ist.
+\end{itemize}
+
+\section{Modellstruktur}
+\label{sec:dcm-structure}
+
+Die Modellstruktur legt fest, welche Alternativen es gibt und wie sie angeordnet sind.
+Alle Strukturen haben zwei Typparameter: \code{C} ist die Art der Einflussfaktoren (die Situation aus \cref{sec:dcm-factors}) und \code{P} die Art der Parameter (die Parameter-Liste).
+Die Strukturen sind in \code{util/Util.kt} definiert:
+\begin{itemize}
+    \item \code{binaryStructure<C, P> \{ ... \}}: zwei Alternativen \code{true} und \code{false} (z.B. Zeitkarte ja/nein).
+    Der Nutzen einer Alternative kann als Referenz auf 0 gesetzt werden.
+    \item \code{flatStructure<A, C, P> \{ ... \}}: beliebig viele Alternativen vom Ergebnis-Typ \code{A} (z.B. \code{Mode} oder \code{Int}), je Alternative ein \code{option(...)}.
+    \item \code{nestedStructure<A, C, P> \{ ... \}}: wie \code{flatStructure}, zusätzlich können Alternativen mit \code{nest(NAME, LAMBDA) \{ ... \}} zu Nestern zusammengefasst werden.
+    \item \code{destinationChoiceStructure<P> \{ ... \}}: für die Zielwahl; der Ergebnis-Typ (ein Ort) und die Art der Einflussfaktoren (\code{DestinationAlternative}) sind vorgegeben.
+    Es gibt nur eine Nutzenfunktion, die auf alle potentiellen Ziele angewendet wird.
+\end{itemize}
+
+\cref{listing:dcm-binary} zeigt die binäre Struktur des Zeitkartenmodells.
+Die Verkehrsmittelwahl (\code{tutorialModeChoiceModel}) verwendet eine \code{flatStructure<Mode, ModeChoiceCharacteristics, ModeChoiceParameters>} mit je einem \code{option(...)} pro Verkehrsmittel, das Pkw-Modell eine \code{flatStructure<Int, ...>} mit den Alternativen 0 bis 3.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+val commuterTicketChoiceModel =
+    binaryStructure<TicketCharacteristics, TicketParameters> {
+        option(false) { choice, sit ->
+            0.0 // Referenzalternative
+        }
+        option(true) { choice, sit ->
+            asc_Ticket +
+                b_weibl * sit.isFemale +
+                b_no_fspkw * (!sit.hasLicense) // ...
+        }
+    }.multinomialLogit("Example Ticket Assignment Choice Model Structure")
+        .build(TicketParameters())
+\end{minted}
+\caption{Binäre Modellstruktur des Zeitkartenmodells (gekürzt)}
+\label{listing:dcm-binary}
+\end{listing}
+
+In einer \code{nestedStructure} wird jedes Nest mit einem Namen und einem Wert für den Nest-Parameter $\lambda$ angelegt.
+Der Wert kann fest angegeben (\code{nest("1\_or\_more", 0.5)}) oder als Parameter aus der Parameter-Liste übergeben werden (\code{nest("2\_or\_more", \{ lambda\_2\_or\_more \})}).
+Mit \code{forOptions(...)} kann dieselbe Nutzenfunktion für mehrere Alternativen definiert werden.
+\cref{listing:dcm-nested} zeigt ein Beispiel für ein Pkw-Besitz-Modell mit der Nest-Struktur \glqq 0 Pkw\grqq{} vs. \glqq 1 oder mehr\grqq{} (darin \glqq 1\grqq{} vs. \glqq 2 oder mehr\grqq{}).
+Das Beispiel ist nicht Teil des Tutorial-Modells; \code{asc\_more} und \code{lambda\_2\_or\_more} müssten in der Parameter-Liste ergänzt werden.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+val nestedCarModel = nestedStructure<Int,
+        NumberOfCarsCharacteristics, NumberOfCarsParameters> {
+    option(0) { choice, sit ->
+        asc_0 + 0.5 * (sit.householdSize > 1) // ...
+    }
+    nest("1_or_more", 0.5) {
+        option(1) { choice, sit ->
+            asc_1 // ...
+        }
+        nest("2_or_more", { lambda_2_or_more }) {
+            option(2) { choice, sit ->
+                asc_2 // ...
+            }
+            forOptions(3..5) { choice, sit ->
+                asc_more + choice * -0.5 // ...
+            }
+        }
+    }
+}.nestedLogit("Nested Car Ownership").build(NumberOfCarsParameters())
+\end{minted}
+\caption{Beispiel einer verschachtelten Modellstruktur}
+\label{listing:dcm-nested}
+\end{listing}
+
+Die Zielwahl verwendet die \code{destinationChoiceStructure}; die Eigenschaften der Situation und des potentiellen Ziels werden über \code{sit} abgefragt (\cref{listing:dcm-destination}).
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+destinationChoiceStructure<DestinationChoiceParameters> { sit ->
+    (
+        b_attr +
+            shift_zk_on_logsum_attr * sit.hasCommuterTicket // ...
+    ) * ln(min(max_attractivity, sit.attractivity)) +
+        b_0_1 * (sit.travelDistanceKm in 0.0..1.0) +
+        b_logsum_pt * sit.logsumDestPt // ...
+}.openMultinomialLogit("Example Destination Choice Model")
+    .build(DestinationChoiceParameters())
+\end{minted}
+\caption{Struktur der Zielwahl (gekürzt aus \code{destination/DestinationChoiceModel.kt})}
+\label{listing:dcm-destination}
+\end{listing}
+
+\section{Aufteilungsfunktion}
+\label{sec:dcm-split}
+
+Die Aufteilungsfunktion berechnet aus den Nutzen $V_i$ der Alternativen die Wahlwahrscheinlichkeiten; aus diesen wird anschließend zufällig eine Alternative gezogen.
+Im multinomialen Logit-Modell (MNL) gilt für die Wahrscheinlichkeit der Alternative $i$ aus der Menge der verfügbaren Alternativen $J$:
+\begin{equation}
+    P_i = \frac{\exp(V_i)}{\sum_{j \in J} \exp(V_j)}
+\end{equation}
+Beim Nested-Logit-Modell werden die Alternativen zusätzlich über die Nester mit den Nest-Parametern $\lambda$ zusammengefasst.
+Weitere Aufteilungsfunktionen (z.B. Cross-Nested-Logit oder Poisson-Regression) sind in der Bibliothek \code{discrete-choice} vorgesehen, werden im Tutorial aber nicht verwendet.
+
+Die Aufteilungsfunktion wird an die Modellstruktur angehängt und erhält einen Namen; anschließend wird das Modell mit einer Parameter-Liste gebaut:
+\begin{itemize}
+    \item \code{binaryStructure\{...\}.multinomialLogit("NAME").build(...)}
+    \item \code{flatStructure\{...\}.multinomialLogit("NAME").build(...)}
+    \item \code{nestedStructure\{...\}.nestedLogit("NAME").build(...)}
+    \item \code{destinationChoiceStructure\{...\}.openMultinomialLogit("NAME").build(...)}
+\end{itemize}
+Mit \code{.build(MyParameters())} werden die Standard-Parameter verwendet, mit \code{.build(myScenario)} eine Szenario-Parameter-Liste aus \cref{sec:dcm-parameters} (z.B. \code{.build(modeChoiceScenario1)}).
+
+Jede Modell-Datei beginnt mit dem Paket und den benötigten Imports, insbesondere \code{import util.*} (Modellstrukturen und Hilfsfunktionen) und \code{import kotlin.math.*} (mathematische Funktionen).
+
+\section{Wo liegt was?}
+\label{sec:dcm-files}
+
+Jede Modell-Datei (in \code{src/main/kotlin/}) enthält die Parameter-Liste und die Modell-Definition; die Einflussfaktoren liegen in den Dateien aus \cref{sec:dcm-factors}:
+\begin{itemize}
+    \item \textbf{Anzahl Pkw:} \code{cars/NumberOfCarsModel.kt}\\
+    Parameter-Liste \code{NumberOfCarsParameters}, Modell-Definition \code{carChoiceModel}
+    \item \textbf{ÖV-Zeitkarte:} \code{commuterticket/TicketChoiceModel.kt}\\
+    Parameter-Liste \code{TicketParameters}, Modell-Definition \code{commuterTicketChoiceModel}
+    \item \textbf{Bikesharing:} \code{bikesharing/BikesharingChoiceModel.kt}\\
+    Parameter-Liste \code{BikesharingParameters}, Modell-Definition \code{bikesharingChoiceModel}
+    \item \textbf{Zielwahl:} \code{destination/DestinationChoiceModel.kt}\\
+    Parameter-Liste \code{DestinationChoiceParameters}, Modell-Definition \code{tutorialDestinationChoiceModelWith}
+    \item \textbf{Verkehrsmittelwahl:} \code{mode/ModeChoiceModel.kt}\\
+    Parameter-Liste \code{ModeChoiceParameters}, Modell-Definition \code{tutorialModeChoiceModel}
+\end{itemize}
+
+Die Modelle der Mobilitätswerkzeuge (Pkw, Zeitkarte, Bikesharing) werden im Langzeitmodul in \code{MainLongTerm.kt} in den \code{assign...}-Blöcken verwendet (siehe \cref{ch:rastatt}).
+Die Reihenfolge dieser Blöcke kann getauscht werden.
+Dabei ist zu beachten, dass ein Modell nur die Eigenschaften verwenden kann, die zu diesem Zeitpunkt bereits bestimmt sind: Das Zeitkartenmodell verwendet z.B. die Pkw-Anzahl des Haushalts und wird deshalb nach dem Pkw-Modell ausgeführt.
+
+Das Zielwahlmodell wird im Kurzzeitmodul mit dem Model Step \code{loadDestinationChoiceModel(::tutorialDestinationChoiceModelWith)} geladen, das Verkehrsmittelwahlmodell wird im Context (\code{RastattContext} in \code{MainShortTerm.kt}) als \code{modeChoiceModel} gesetzt.
+
+\section{Kalibrierung}
+\label{sec:dcm-calibration}
+
+Nur die Parameter zu schätzen reicht in der Regel nicht aus, da in der Simulation Einflüsse wirken, die in den Modellen nicht enthalten sind.
+Deshalb werden die Ergebnisse des Modells mit Erhebungsdaten (z.B. MiD, SrV, MOP) verglichen und die Parameter manuell angepasst (\glqq Eichung\grqq{}).
+Das Rastatt-Beispiel passt grob zu den MiD-Daten des passenden Raumtyps.
+
+Parameter-Änderungen sollten nachvollziehbar dokumentiert werden, entweder relativ zu den Standard-Parametern oder relativ zu einem anderen Szenario bzw. Kalibrierungsschritt.
+Dafür eignen sich die Szenario-Parameter-Listen aus \cref{sec:dcm-parameters}, oder die Änderung wird direkt am Standardwert vermerkt, wie in den Parameter-Listen des Tutorials (z.B. \code{val b\_weibl: Double = 0.0756731876254076 + 0.2}).

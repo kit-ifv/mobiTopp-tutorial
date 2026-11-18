@@ -1,6 +1,5 @@
 \chapter{Das mobiTopp-Framework}
 \label{ch:framework}
-\sloppy % long, unbreakable \code{} names; reset with \fussy at the end of the chapter
 
 Dieses Kapitel beschreibt die wichtigsten Konzepte des neuen \mT Frameworks (\code{mobitopp-reengineering}, Version 1.2.0), auf dem das Tutorial-Projekt aufbaut.
 Es geht dabei von den allgemeinen Konzepten über die jeweilige Kotlin-DSL (Domain Specific Language) bis zu Beispielen aus dem Tutorial.
@@ -33,12 +32,15 @@ Die wichtigsten Eigenschaften dieses Aufbaus sind:
 \subsection{Simulation, Config und Context}
 \label{sec:fw-simulation}
 
-Der Einstiegspunkt ist die Klasse \code{Simulation}. Sie erhält ein Konfigurationsobjekt (\emph{Config}) und eine Funktion, die einen neuen Kontext (\emph{Context}) erzeugt.
+Der Einstiegspunkt ist die Klasse \code{Simulation}.
+Sie erhält ein Konfigurationsobjekt (\emph{Config}) und eine Funktion, die einen neuen Kontext (\emph{Context}) erzeugt.
 In der Methode \code{steps} werden anschließend die Model Steps deklariert (\cref{listing:fw-simulation}).
 
 \begin{itemize}
-    \item \textbf{Config} (im Tutorial \code{RastattConfig}): enthält alle statischen Parameter, z.B. Dateipfade, Zufallsseed, Simulationszeitraum, Einheiten und Code-Pläne. Die Config implementiert dazu Interfaces wie \code{SourceFilesConfig}, \code{SimulationConfig} oder \code{ActivityTypesConfig}.
-    \item \textbf{Context} (im Tutorial \code{RastattContext}): enthält die Zwischenergebnisse der Model Steps, z.B. die geladenen Zonen, Haushalte, Personen und Agenten sowie die Wahlmodelle. Auch der Context implementiert passende Interfaces wie \code{HasZoneRepo} oder \code{HasPersonRepo}.
+    \item \textbf{Config} (im Tutorial \code{RastattConfig}): enthält alle statischen Parameter, z.B. Dateipfade, Zufallsseed, Simulationszeitraum, Einheiten und Code-Pläne.
+    Die Config implementiert dazu Interfaces wie \code{SourceFilesConfig}, \code{SimulationConfig} oder \code{ActivityTypesConfig}.
+    \item \textbf{Context} (im Tutorial \code{RastattContext}): enthält die Zwischenergebnisse der Model Steps, z.B. die geladenen Zonen, Haushalte, Personen und Agenten sowie die Wahlmodelle.
+    Auch der Context implementiert passende Interfaces wie \code{HasZoneRepo} oder \code{HasPersonRepo}.
 \end{itemize}
 
 Welche Interfaces Config und Context implementieren müssen, ergibt sich aus den verwendeten Model Steps.
@@ -78,8 +80,11 @@ fun main(args: Array<String>) {
 
 Um Fehler möglichst früh zu finden, läuft jede Simulation in zwei Phasen:
 \begin{enumerate}
-    \item \textbf{Validierung:} Alle Schritte werden im Validierungsmodus durchlaufen. Rechenintensive Logik wird übersprungen, stattdessen werden offensichtliche Fehler gesucht, z.B. fehlende Dateien, fehlende CSV-Spalten, ungültige Parameter oder nicht versiegelte Repositories. Wird dabei ein \emph{Fehler} gemeldet, bricht die Simulation ab, bevor die Ausführungsphase beginnt.
-    \item \textbf{Ausführung:} War die Validierung erfolgreich, wird der Context zurückgesetzt und alle Schritte werden erneut, diesmal im Ausführungsmodus, durchlaufen. Erst jetzt wird die eigentliche Simulationslogik ausgeführt.
+    \item \textbf{Validierung:} Alle Schritte werden im Validierungsmodus durchlaufen.
+    Rechenintensive Logik wird übersprungen, stattdessen werden offensichtliche Fehler gesucht, z.B. fehlende Dateien, fehlende CSV-Spalten, ungültige Parameter oder nicht versiegelte Repositories.
+    Wird dabei ein \emph{Fehler} gemeldet, bricht die Simulation ab, bevor die Ausführungsphase beginnt.
+    \item \textbf{Ausführung:} War die Validierung erfolgreich, wird der Context zurückgesetzt und alle Schritte werden erneut, diesmal im Ausführungsmodus, durchlaufen.
+    Erst jetzt wird die eigentliche Simulationslogik ausgeführt.
 \end{enumerate}
 So fällt z.B. ein falscher Dateipfad im letzten Ausgabeschritt bereits nach wenigen Sekunden auf und nicht erst nach einer mehrstündigen Simulation.
 
@@ -92,7 +97,8 @@ Dabei werden vier Stufen unterschieden:
     \item \textbf{Success:} Der Schritt wurde wie erwartet abgeschlossen.
     \item \textbf{Normal:} Informative Meldungen.
     \item \textbf{Warning:} Mögliche Probleme, die die Simulation nicht stoppen (z.B. Inkonsistenzen in den Daten).
-    \item \textbf{Error:} Kritische Fehler. In der Validierung verhindern sie die Ausführung, in der Ausführung kennzeichnen sie einen fehlgeschlagenen Lauf.
+    \item \textbf{Error:} Kritische Fehler.
+    In der Validierung verhindern sie die Ausführung, in der Ausführung kennzeichnen sie einen fehlgeschlagenen Lauf.
 \end{itemize}
 Am Ende jeder Phase wird eine Zusammenfassung aller Schritte auf der Konsole ausgegeben.
 Der Schritt \code{createHtmlReport()} schreibt zusätzlich einen HTML-Report mit allen Meldungen, Laufzeiten und Plots in das Ergebnisverzeichnis.
@@ -240,7 +246,8 @@ Weitere Eingabedaten werden mit den folgenden Schritten geladen:
 \end{itemize}
 
 \paragraph{Anpassen der Parser.}
-Die Standard-Parser erwarten bestimmte Spaltennamen. Weichen die eigenen Eingabedaten davon ab, kann der Parser angepasst werden.
+Die Standard-Parser erwarten bestimmte Spaltennamen.
+Weichen die eigenen Eingabedaten davon ab, kann der Parser angepasst werden.
 Im Tutorial wird so die Spaltenzuordnung der Bikesharing-Stationen angepasst (\cref{listing:fw-custom-parser}).
 
 \begin{listing}[ht]
@@ -358,9 +365,12 @@ Das Verhalten eines Agenten wird durch einen Zustandsautomaten (\emph{State Mach
 \label{sec:fw-sm-concepts}
 
 \begin{itemize}
-    \item \textbf{Agenten} (\code{Agent<M>}) sind die Akteure der Simulation, z.B. Personen, private Pkw, Sharing-Stationen oder DRT-Anbieter. Ein \code{StateBasedAgent} nutzt einen Zustandsautomaten, um sein Verhalten zu steuern. Agenten haben zwei zentrale Methoden: \code{init()} erzeugt die ersten Events, \code{processEvent(event)} verarbeitet ein Event und erzeugt daraufhin neue Events.
+    \item \textbf{Agenten} (\code{Agent<M>}) sind die Akteure der Simulation, z.B. Personen, private Pkw, Sharing-Stationen oder DRT-Anbieter.
+    Ein \code{StateBasedAgent} nutzt einen Zustandsautomaten, um sein Verhalten zu steuern.
+    Agenten haben zwei zentrale Methoden: \code{init()} erzeugt die ersten Events, \code{processEvent(event)} verarbeitet ein Event und erzeugt daraufhin neue Events.
     \item \textbf{Events} transportieren eine \textbf{Nachricht} (\code{Message}) von einem Sender- zu einem Empfänger-Agenten, mit Sende- und Empfangszeitpunkt.
-    \item \textbf{Zustände} legen fest, wie ein Agent auf Nachrichten reagiert und wann er in einen anderen Zustand wechselt. Zu jedem Zustand gehört eine \code{StateData}-Klasse, die mindestens die aktuelle Zeit und den Agenten enthält.
+    \item \textbf{Zustände} legen fest, wie ein Agent auf Nachrichten reagiert und wann er in einen anderen Zustand wechselt.
+    Zu jedem Zustand gehört eine \code{StateData}-Klasse, die mindestens die aktuelle Zeit und den Agenten enthält.
 \end{itemize}
 
 Die Personen-Agenten des Tutorials verwenden den vom Framework mitgelieferten Automaten \code{personStateMachine}, der an \code{buildSimulationAgents} übergeben wird (\cref{sec:fw-model}).
@@ -438,7 +448,8 @@ RecordingStateMachine.stateMachineUsage.renderAsPumlStateCharts()
 
 \begin{itemize}
     \item \textbf{Zustandsdiagramme} zeigen aggregiert über alle Agenten alle besuchten Zustände, die Übergänge mit der Anzahl ihrer Vorkommen und die mittlere Verweildauer (\cref{fig:fw-statechart}).
-    \item \textbf{Timing-Diagramme} (\code{renderAsPumlTimingDiagram}) und \textbf{Sequenzdiagramme} (\code{renderAsPumlSequenceDiagram}) zeigen die aufgezeichneten Interaktionen eines einzelnen Agenten und seiner Kommunikationspartner über die Zeit. Da diese Aufzeichnung viel Speicher benötigt, wird sie explizit ein- und ausgeschaltet.
+    \item \textbf{Timing-Diagramme} (\code{renderAsPumlTimingDiagram}) und \textbf{Sequenzdiagramme} (\code{renderAsPumlSequenceDiagram}) zeigen die aufgezeichneten Interaktionen eines einzelnen Agenten und seiner Kommunikationspartner über die Zeit.
+    Da diese Aufzeichnung viel Speicher benötigt, wird sie explizit ein- und ausgeschaltet.
 \end{itemize}
 
 \begin{figure}[ht]
@@ -565,7 +576,8 @@ Innerhalb von \code{addPlot} wird ein Plot mit einer DSL in vier Schritten besch
 \begin{enumerate}
     \item \textbf{Daten wählen:} \code{forData \{ \dots \}} legt die Datensätze fest, z.B. \code{personLegs()} (alle simulierten Wegeetappen) oder \code{households()}.
     \item \textbf{Gruppieren} (optional): \code{groupBy \{ \dots \}} bildet je Gruppe eine eigene Linie bzw. einen eigenen Balkenstapel, z.B. je Verkehrsmittel.
-    \item \textbf{Werte bilden:} \code{count \{ x \}} zählt Datensätze je x-Wert. Alternativ wird mit \code{plot \{ y \}}, \code{plotMeanOf}, \code{plotSumOf}, \code{plotMedianOf}, \code{summarize} (für Boxplots) usw. ein y-Wert gewählt und mit \code{over \{ x \}} die x-Achse festgelegt.
+    \item \textbf{Werte bilden:} \code{count \{ x \}} zählt Datensätze je x-Wert.
+    Alternativ wird mit \code{plot \{ y \}}, \code{plotMeanOf}, \code{plotSumOf}, \code{plotMedianOf}, \code{summarize} (für Boxplots) usw. ein y-Wert gewählt und mit \code{over \{ x \}} die x-Achse festgelegt.
     \item \textbf{Transformieren und darstellen:} \code{sortX}, \code{sortGroups}, \code{fillMissingXValues}, \code{normalizeByGroup()} (Anteile je Gruppe) oder \code{normalizeByX()} (Anteile je x-Wert), anschließend \code{asHistogram}, \code{asLinePlot}, \code{asBoxPlot} oder \code{asScatterPlot} mit Name, Achsenbeschriftungen und Farben.
 \end{enumerate}
 
@@ -641,5 +653,3 @@ modelStep("write activities") {
 \end{listing}
 
 Der Dateiname ist relativ zum Arbeitsverzeichnis; um die Datei im Ergebnisverzeichnis abzulegen, kann z.B. \code{"results/short-term/simulated\_activities.csv"} angegeben werden.
-
-\fussy

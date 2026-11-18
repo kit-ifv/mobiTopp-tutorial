@@ -16,7 +16,7 @@
 \usepackage{booktabs}
 \usepackage{makecell}
 \usepackage{siunitx}
-\setminted{style=friendly,fontsize=\small}
+\setminted{style=friendly,fontsize=\small,breaklines=true} % wrap long listing lines instead of running off the page
 \usepackage[colorlinks=true,urlcolor=blue,linkcolor=green]{hyperref}  % for hyperlinks
 \setlength{\marginparwidth}{2cm} % todonotes requires at least 2cm
 \usepackage{todonotes}
@@ -36,9 +36,32 @@
 
 \renewcommand{\arraystretch}{1.5}
 
+% Long \code{} names cannot be hyphenated: allow looser lines rather than lines running into the margin
+\sloppy
+\setlength{\emergencystretch}{3em}
+
 % Custom macros used in this example document
 \newcommand{\doclink}[2]{\href{#1}{#2}\footnote{\url{#1}}}
-\newcommand{\code}[1]{\texttt{#1}}
+% \code{...}: inline code that may break after . / : ( = , _ and # and between the words of camelCase names
+% (long names and paths would run into the margin otherwise)
+\ExplSyntaxOn
+\tl_new:N \l__guide_code_tl
+\NewDocumentCommand \code { m }
+  {
+    \tl_set:Nn \l__guide_code_tl {#1}
+    \regex_replace_all:nnN { ([\./:\(=,]) } { \1 \c{allowbreak} } \l__guide_code_tl
+    \regex_replace_all:nnN { (\c{[_\#]}) } { \1 \c{allowbreak} } \l__guide_code_tl
+    \regex_replace_all:nnN { ([a-z])([A-Z]) } { \1 \c{allowbreak} \2 } \l__guide_code_tl
+    \texttt { \tl_use:N \l__guide_code_tl }
+  }
+\ExplSyntaxOff
+\pdfstringdefDisableCommands{\def\code#1{#1}} % plain text in PDF bookmarks
+% URLs (e.g. in \doclink footnotes) may break at % and - and, if needed, between any letters and digits
+\makeatletter
+\g@addto@macro\UrlBreaks{\do\%\do\-}
+\@tfor\@guide@c:=abcdefghijklmnopqrstuvwxyz0123456789\do{%
+  \expandafter\g@addto@macro\expandafter\UrlBreaks\expandafter{\expandafter\do\@guide@c}}
+\makeatother
 \newcommand{\mT}{\emph{mobiTopp}{} }
 \newcommand{\tus}{\textunderscore}
 

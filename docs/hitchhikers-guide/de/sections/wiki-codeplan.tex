@@ -7,7 +7,8 @@
 
 Auf dieser Seite werden die Aufzählungstypen von mobiTopp beschreiben.
 Für jeden Aufzählungstyp werden alle Werte des Typs mit Name und
-Codierung aufgelistet. Die Codierung wird in den
+Codierung aufgelistet.
+Die Codierung wird in den
 Ein-/\hyperlink{datenformat-ausgabedaten}{Ausgabedaten}
 zur Repräsentation der Werte verwendet.
 
@@ -91,7 +92,8 @@ in \code{person.csv} und \code{car.csv} dagegen Geschlecht, Erwerbsstatus und Fa
 \hyperlink{inhaltsverzeichnis-cp}{Back to
 Top}
 
-\code{ActivityType} ist im neuen Framework eine Schnittstelle. Das Tutorial definiert seine Aktivitätstypen
+\code{ActivityType} ist im neuen Framework eine Schnittstelle.
+Das Tutorial definiert seine Aktivitätstypen
 in \code{TutorialActivity} (\code{src/main/kotlin/util/TutorialActivity.kt}):
 
 \begin{longtable}[]{@{}lll@{}}
@@ -163,8 +165,10 @@ Code & Name & Beschreibung\tabularnewline
 Top}
 
 \begin{sloppypar}
-Der alte Gebietstyp heißt im neuen Framework \code{ZoneRegionType}. Er kann mit \code{toRegioStaR17()} in einen
-\hyperlink{regiontype}{RegioStaR}-Typ umgerechnet werden (außer \code{DEFAULT}). Das Tutorial verwendet für die
+Der alte Gebietstyp heißt im neuen Framework \code{ZoneRegionType}.
+Er kann mit \code{toRegioStaR17()} in einen
+\hyperlink{regiontype}{RegioStaR}-Typ umgerechnet werden (außer \code{DEFAULT}).
+Das Tutorial verwendet für die
 Zonen direkt RegioStaR17.
 \end{sloppypar}
 
@@ -226,7 +230,8 @@ Code & Name & Beschreibung\tabularnewline
 \hyperlink{inhaltsverzeichnis-cp}{Back to
 Top}
 
-Der Fahrzeugtyp heißt im neuen Framework \code{EngineType}. In \code{car.csv} (Spalte \code{carType}) wird der
+Der Fahrzeugtyp heißt im neuen Framework \code{EngineType}.
+In \code{car.csv} (Spalte \code{carType}) wird der
 Text geschrieben.
 
 \begin{longtable}[]{@{}llll@{}}
@@ -264,7 +269,8 @@ Code & Name & Text & Beschreibung\tabularnewline
 \hyperlink{inhaltsverzeichnis-cp}{Back to
 Top}
 
-Im neuen Framework \code{ChargingInfluence}. In \code{person.csv} (Spalte
+Im neuen Framework \code{ChargingInfluence}.
+In \code{person.csv} (Spalte
 \code{charging\allowbreak{}Influences\allowbreak{}Destination\allowbreak{}Choice}) wird der Name geschrieben.
 
 \begin{longtable}[]{@{}lll@{}}
@@ -340,7 +346,8 @@ Code & Size of household & Number of cars\tabularnewline
 \hyperlink{inhaltsverzeichnis-cp}{Back to
 Top}
 
-Im neuen Framework \code{EconomicStatus}. In \code{household.csv} (Spalte \code{economicalStatus}) wird der Code
+Im neuen Framework \code{EconomicStatus}.
+In \code{household.csv} (Spalte \code{economicalStatus}) wird der Code
 geschrieben.
 
 \begin{longtable}[]{@{}lll@{}}
@@ -415,7 +422,8 @@ Code & Name & Beschreibung\tabularnewline
 \hyperlink{inhaltsverzeichnis-cp}{Back to
 Top}
 
-Im neuen Framework \code{Sex}. In \code{person.csv} (Spalte \code{gender}) wird der Name geschrieben.
+Im neuen Framework \code{Sex}.
+In \code{person.csv} (Spalte \code{gender}) wird der Name geschrieben.
 
 \begin{longtable}[]{@{}lll@{}}
 \toprule
@@ -460,7 +468,8 @@ Code & Name & Beschreibung\tabularnewline
 \hyperlink{inhaltsverzeichnis-cp}{Back to
 Top}
 
-In \code{household.csv} (Spalte \code{type}) wird der Code geschrieben. Unbekannte Codes werden als
+In \code{household.csv} (Spalte \code{type}) wird der Code geschrieben.
+Unbekannte Codes werden als
 \code{UNDEFINED} gelesen.
 
 \begin{longtable}[]{@{}lll@{}}
@@ -508,7 +517,8 @@ Die Klassen stammen aus den Erhebungsdaten des jeweiligen Modells.
 Top}
 
 \begin{sloppypar}
-Im neuen Framework wird die Synthese über Regeln (\code{RuleProvider}) gesteuert. Das Tutorial liest die
+Im neuen Framework wird die Synthese über Regeln (\code{RuleProvider}) gesteuert.
+Das Tutorial liest die
 Zielwerte je Zone aus \code{SynthesisZoneTargets.csv}; die Spaltennamen kodieren das Attribut
 (\code{longterm/\allowbreak{}rules/\allowbreak{}RastattSynthesisZoneTargets.kt}, \code{longterm/\allowbreak{}rules/\allowbreak{}RuleInput.kt}):
 \end{sloppypar}
@@ -552,7 +562,8 @@ age\_m:\textless von\textgreater-\textless bis\textgreater & PersonAgeSexFactory
 \hyperlink{inhaltsverzeichnis-cp}{Back to
 Top}
 
-\code{Mode} ist im neuen Framework eine Schnittstelle. Das Tutorial definiert seine Verkehrsmittel in
+\code{Mode} ist im neuen Framework eine Schnittstelle.
+Das Tutorial definiert seine Verkehrsmittel in
 \code{TutorialMode} (\code{src/main/kotlin/util/TutorialMode.kt}). Bei Verkehrsmitteln mit Fahrzeugmitnahme
 (\code{requiresVehicleTakeAlong}) muss das Fahrzeug bis zur Rückkehr nach Hause mitgenommen werden.
 Für Wege ohne gewähltes Verkehrsmittel verwendet das Framework \code{MODEUNKOWN}.
@@ -627,7 +638,8 @@ Top}
 
 Für Gebietstypen verwendet das neue Framework die Regionalstatistische Raumtypologie (RegioStaR) des BMDV.
 Die Varianten (RegioStaR2, 4, 7, 17, 17Plus, Gem5, Gem7) lassen sich mit \code{toRegioStaR...()} ineinander
-umrechnen. Das Tutorial liest den Gebietstyp der Zonen als RegioStaR17 und speichert für Haushalte den
+umrechnen.
+Das Tutorial liest den Gebietstyp der Zonen als RegioStaR17 und speichert für Haushalte den
 zugehörigen RegioStaR7-Typ.
 
 RegioStaR17:
