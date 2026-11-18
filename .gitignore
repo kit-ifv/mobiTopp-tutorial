@@ -6,7 +6,9 @@ build/
 results/
 
 ### IntelliJ IDEA ###
-.idea/
+# ignore the IDE settings, but share the run configurations (e.g. LaTeX builds of the hitchhiker's guide)
+/.idea/*
+!/.idea/runConfigurations/
 *.iws
 *.iml
 *.ipr

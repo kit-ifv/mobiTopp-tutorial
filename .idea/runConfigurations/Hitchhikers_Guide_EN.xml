@@ -1,0 +1,13 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Hitchhiker's Guide (EN)" type="LATEX_RUN_CONFIGURATION" factoryName="LaTeX configuration factory">
+    <option name="mainFilePath" value="docs/hitchhikers-guide/en/main.tex" />
+    <option name="outputPath" value="{projectDir}/out/en" />
+    <steps>
+      <latexmkCompile id="ef7e9bd0-b43f-47c7-8527-d226bb0ae3c7">
+        <option name="latexmkCompileMode" value="pdfLaTeX (PDF)" />
+      </latexmkCompile>
+      <pdfViewer id="ebc82167-79b2-4031-a133-1ea4bb8cc5aa" />
+    </steps>
+    <method v="2" />
+  </configuration>
+</component>
