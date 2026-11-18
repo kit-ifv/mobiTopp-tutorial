@@ -1,4 +1,763 @@
 \chapter{Getting Started}
 \label{ch:gettingstarted}
 
-% TODO translate from ../../de/sections/getting-started.tex
+\section{Installing mobiTopp}
+\label{sec:install}
+
+This section first introduces the required and helpful software as well as the installation of a mobiTopp example model.
+After installing these programs, a first \emph{mobiTopp} simulation can be run and then evaluated following the procedure described in \cref{sec:first_steps}.
+
+\subsection{System Requirements}
+\label{sec:requirements}
+To run mobiTopp, the computer must provide some resources:
+
+\begin{itemize}
+    \item Memory: \emph{mobiTopp} requires about 8 GB of free memory (RAM).
+    \item Hard disk: To store the results of the long-term and short-term modules, at least 5 GB of free disk space must be available.
+    \item Other: In addition, there are the requirements of the third-party software used (at least Java)
+\end{itemize}
+
+\subsection{Required Software}
+\label{sec:req_software}
+
+\emph{mobiTopp} is developed in Kotlin (a Java-compatible language), so a Java environment (JDK version 25) must be installed first.
+The tutorial project is configured for Java 25 in \code{build.gradle.kts} (\code{jvmToolchain(25)}); older Java versions (e.g., the previously used Java 21) are no longer sufficient.
+The \doclink{https://adoptium.net/temurin/releases?version=25&os=any&arch=any}{Adoptium} archive offers Java 25 for various operating systems.
+For Windows computers (64 bit), the \doclink{https://adoptium.net/download?link=https\%3A\%2F\%2Fgithub.com\%2Fadoptium\%2Ftemurin25-binaries\%2Freleases\%2Fdownload\%2Fjdk-25.0.5\%252B8\%2FOpenJDK25U-jdk_x64_windows_hotspot_25.0.5_8.msi&vendor=Adoptium&checksum=e1d3c94032579dc16af9abb311f4552ba271466b74c8767e8ce39585a4c64d40}{OpenJDK version 25} is recommended (MSI installer).
+Alternatively, a JDK 25 can also be downloaded directly in IntelliJ (\menu{File,Project Structure,SDKs}).
+If an older version of Java is installed on the computer, it should be removed before the new installation.
+
+
+Installation steps:
+\begin{itemize}
+    \item Run the downloaded MSI installer
+    \item Follow the installation wizard, selecting JAVA\_HOME on a local hard disk (the other default settings are sufficient for \emph{mobiTopp})
+    \item Whether the Java installation was successful can easily be verified:\\
+    \faWindows + \keys{R} $\rightarrow$ "\code{cmd.exe}" + \keys{\return} $\rightarrow$  "\code{java -version}" + \keys{\return}
+
+    This key sequence opens a Windows command prompt (CMD) and queries the installed Java version.
+    \cref{listing:java_version} shows an example output of a successful installation.
+    If the output looks like \cref{listing:java_version_fail}, the installation was not successful.
+\end{itemize}
+
+\begin{listing}[ht]
+\begin{minted}{text}
+> java -version
+openjdk version "25.0.4.1" 2026-08-18 LTS
+OpenJDK Runtime Environment Corretto-25.0.4.8.1 (build 25.0.4.1+8-LTS)
+OpenJDK 64-Bit Server VM Corretto-25.0.4.8.1 (build 25.0.4.1+8-LTS, ...
+\end{minted}
+\caption{Java version query after a successful installation}
+\label{listing:java_version}
+\end{listing}
+
+\begin{listing}[ht]
+\begin{minted}{text}
+>java -version
+'java' is not recognized as an internal or external command,
+operable program or batch file.
+\end{minted}
+\caption{Java version query without installation}
+\label{listing:java_version_fail}
+\end{listing}
+
+
+\subsection{Helpful Software}
+\label{sec:useful_software}
+
+Besides Java, some additional software can be installed that is not required but makes running and evaluating mobiTopp easier.
+This includes, e.g., the Git Bash command line to run mobiTopp, text editors such as Sublime Text or Notepad++ and Microsoft Excel to edit input files, IntelliJ to edit the source code, and Anaconda for evaluations with Python or R.
+
+\subsubsection{Git Bash}
+\label{sec:git_bash}
+
+Git is version control software.
+\mT is published on the GitHub platform.
+Every published \mT version can be copied to a local computer using the Git program.
+
+\doclink{https://gitforwindows.org}{Git for Windows} provides a command line that supports Git commands and offers further useful helper functions.
+To install it, run the downloaded file (Git-XY.exe, about 63 MB).
+The default settings can be selected in the installation wizard.
+
+After the installation, the 'Git Bash' command line can be opened via the Windows context menu.
+By right-clicking in any folder, Git Bash can be opened in the selected folder (see \cref{fig:git-bash}).
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{git-bash}
+\caption{\label{fig:git-bash} Opening Git Bash via the context menu.}
+\end{figure}
+
+
+
+\subsubsection{IntelliJ}
+\label{sec:intellij}
+For working with Java and Kotlin projects, \doclink{https://www.jetbrains.com/idea/}{IntelliJ IDEA} by JetBrains is a good choice.
+Its free features are sufficient to make changes to the models in the source code.
+
+The current installer of IntelliJ IDEA can be downloaded from the official \doclink{https://www.jetbrains.com/idea/download/}{JetBrains website} (download about 1 GB).
+The default settings can be selected in the installation wizard.
+The installation requires about 3.5 GB of disk space.
+
+The tutorial project can be opened in IntelliJ via \menu{File,Open} (selecting the project folder).
+IntelliJ automatically recognizes the Gradle project and downloads the dependencies.
+Afterwards, the long-term and short-term modules can be started directly via the green run icon next to the \code{main} function in \code{MainLongTerm.kt} and \code{MainShortTerm.kt}, respectively.
+
+\subsubsection{Anaconda (Python/R)}
+\label{sec:anaconda}
+
+\doclink{https://www.anaconda.com/products/individual}{Anaconda} is an open-source data science platform.
+It contains a Python and R distribution, integrated development environments (Spyder and RStudio), and many software packages for analyzing and visualizing large amounts of data.
+To install Anaconda, run the downloaded file (Anaconda3-XY.exe).
+The default settings can be used in the installation wizard.
+
+Alternatively, JetBrains also offers a Community Edition of PyCharm for evaluations in Python.
+
+\subsection{Downloading the mobiTopp Tutorial Model}
+\label{sec:download}
+
+% Note: The older public example model (github.com/kit-ifv/mobitopp-rastatt) is still based on the legacy framework.
+The \doclink{https://github.com/kit-ifv/mobiTopp-tutorial}{\mT tutorial project} is published on the \doclink{https://github.com/kit-ifv}{GitHub page of the IfV}.
+It contains an example model of the city of Rastatt that is built on the new \mT framework (\code{mobitopp-reengineering}, version 1.2.0).
+This model is well suited for getting started, as it has a manageable size of about 50,000 inhabitants, which leads to a fairly short simulation time, and is still large enough to observe the traffic effects of tested measures.
+
+The example model can be downloaded in two ways.
+Downloading with Git is recommended (install Git Bash according to \cref{sec:git_bash} first).
+To do so, open the Git Bash command line in the desired target folder and enter the command \code{git clone <URL>} (see \cref{listing:git_clone}).
+When a new version of the \mT example is published, the previously downloaded copy can be updated with the command \code{git pull}.
+
+\begin{listing}[ht]
+\begin{minted}{text}
+$ git clone https://github.com/kit-ifv/mobiTopp-tutorial.git
+
+Cloning into 'mobiTopp-tutorial'...
+remote: Enumerating objects: 302, done.
+remote: Counting objects: 100% (24/24), done.
+remote: Compressing objects: 100% (19/19), done.
+remote: Total 302 (delta 3), reused 0 (delta 0) ...
+Receiving objects: 100% (302/302), 22 MiB | 9 MiB/s, done.
+Resolving deltas: 100% (32/32), done.
+Updating files: 100% (224/224), done.
+\end{minted}
+\caption{Cloning the \mT example via Git.
+The exact number of objects, deltas, etc.\ may differ.}
+\label{listing:git_clone}
+\end{listing}
+
+Alternatively, the example can also be downloaded manually as a .zip file from the \doclink{https://github.com/kit-ifv/mobiTopp-tutorial}{GitHub page}.
+On the GitHub page, clicking the "Code" button opens the menu for downloading the .zip file.
+After unpacking the downloaded .zip file, the \mT example is ready to use.
+\textbf{IMPORTANT: The target folder in which the model is stored should not contain any spaces in its file path.
+Otherwise, errors may occur when running the model.}
+% Alternatively, the example can also be downloaded manually as a .zip file from the \doclink{https://github.com/kit-ifv/mobitopp-rastatt}{GitHub page}. On the GitHub page, clicking the "Code" button opens the menu for downloading the .zip file. After unpacking the downloaded .zip file, the \mT example is ready to use. \textbf{IMPORTANT: The target folder in which the model is stored should not contain any spaces in its file path. Otherwise, errors may occur when running the model.}
+
+
+
+
+
+
+\section{First Steps in mobiTopp}
+\label{sec:first_steps}
+
+The following two methods can be used to compile and start the simulation.
+
+\subsection{mobiTopp on the Command Line}
+\label{sec:first_steps_commandline}
+
+After the example model has been downloaded (see \cref{sec:download}), it must be compiled before it can be run.
+On a command line in the downloaded folder, the command:
+
+\code{./gradlew -{}-refresh-dependencies clean dependencies build}
+
+\noindent can be executed (e.g., Git Bash: \cref{sec:git_bash}).
+For a simple compilation without updating the dependencies, \code{./gradlew build} is sufficient.
+The initial installation may take a few minutes. %  (6 min in the test environment\footnote{\label{testenv} Windows 11, 16 GB RAM, 4 cores @ 3.8 GHz}).
+
+
+After changes to the choice models in the source code or after an update of the model version (see \cref{sec:download}), this command should be run again.
+In addition, this command can be a first attempt at a solution if problems occur that, e.g., cause the simulation to crash.
+
+Once the software from \cref{sec:install} has been installed successfully, a first run of the long-term module and then of the short-term module can be started.
+As described above, a command line must be opened in the folder of the example model.
+There, the command:
+
+\code{./{}gradlew runLongTerm
+}
+
+\noindent starts the long-term module (entry point \code{main} in \code{src/main/kotlin/MainLongTerm.kt}) and the population is synthesized.
+Depending on the performance of the computer, this process may take a few minutes (1 min in the test environment\footnote{\label{testenv} Windows 11, 16 GB RAM, 4 cores @ 3.8 GHz}).
+Afterwards, the result of the long-term module is located in the folder \emph{results/long-term/demand-data}; in addition, results in the new data format are stored in \emph{results/long-term-modernized}.
+The individual result files are described in more detail in \cref{datenformat-ausgabedaten}.
+
+Analogous to the long-term module, the short-term module is started on the command line with the command:
+
+\code{./{}gradlew runShortTerm
+}
+
+\noindent (entry point \code{main} in \code{src/main/kotlin/MainShortTerm.kt}).
+The short-term module uses the synthesized population of the long-term module and can therefore only be run after a successful synthesis.
+If changes are made to the long-term module and thus a new population is generated, the short-term module must also be run again afterwards to reflect the changed population in the simulation.
+Depending on the performance of the computer, the short-term module may take a few minutes (2 min in the test environment\footnoteref{testenv}).
+The results of the simulation are also located in the \emph{results} folder, more precisely in the subfolder \emph{short-term}.
+It contains the simulated trips (\emph{demandsimulation.csv}), the generated plots (\emph{plots}), and an HTML report on the executed model steps.
+The individual result files are described in more detail in \cref{datenformat-ausgabedaten}.
+
+Both modules are run in two phases: first a validation phase, which detects, e.g., missing input files without performing the actual computation, and then the execution phase.
+For both phases, an overview of the model steps and their status is printed on the command line (see \cref{ch:framework}).
+
+The Gradle task starts the simulation with 8 GB of memory (\code{-Xmx8G}, see \code{build.gradle.kts}).
+If the simulation is started directly in IntelliJ, the VM option \code{-Xmx8G} should also be set in the run configuration.
+
+\subsection{mobiTopp with Scripts}
+\label{sec:first_steps_script}
+
+The example model contains \code{run} scripts (.bat files for Windows environments, .sh files for Linux environments).
+These scripts can be used to execute the commands described above without having to enter them manually on the command line.
+They can be started with a double click. %The further information is analogous to \cref{sec:first_steps_commandline}.
+
+\begin{itemize}
+    \item \code{run/compile.sh}: updates the dependencies of the project and compiles the code
+    \item \code{run/long\_term.sh}: runs the long-term module and synthesizes the population
+    \item \code{run/short\_term.sh}: runs the short-term module and simulates the travel demand of the entire population (requires a previously synthesized population)
+\end{itemize}
+
+
+
+% CHECK: The following (already commented-out) section describes YAML configurations and automatically generated Gradle tasks of the legacy framework.
+% CHECK: In the new framework, scenarios are configured in Kotlin (config classes such as RastattConfig in MainShortTerm.kt, e.g. fractionOfPopulation), see \cref{ch:framework}.
+% \subsection{Running Your Own Scenarios}
+% To simulate your own scenarios of the long-term or short-term module, your own configuration files can be placed in the folder \emph{config/rastatt}.
+% By running
+
+% \code{./gradlew -{}-refresh-dependencies clean dependencies build}
+
+% \noindent or \code{run-clean-build.sh} again, Gradle tasks are automatically generated for all configurations (\code{.yaml} files) in the \emph{config} folder.
+
+% The configuration files only need to contain the term 'long-term' or 'short-term' in the file name. In addition, for all 'short-term' configurations, additional configuration files for simulating 1\%, 10\%, and 100\% of the population are created automatically. A configuration \emph{short-term\tus scenario-1.yaml} thus results in the files: \emph{short-term\tus scenario-1\tus 1p.yaml}, \emph{short-term\tus scenario-1\tus 10p.yaml}, and \emph{short-term\tus scenario-1\tus 100p.yaml}. Accordingly, you must \textbf{not} store your own configurations ending in '...p.yaml'.
+
+% The generated Gradle tasks can then be executed as described in \ref{sec:first_steps_commandline} with the command
+
+% \code{./{}gradlew <TASK-NAME>}
+
+% \noindent. A list of the available tasks can be printed with the command
+
+% \code{./{}gradlew tasks --group application}
+
+% \noindent. \Cref{listing:list-tasks} shows a list of the tasks that are provided by default in the \mT example model.
+
+% \begin{listing}[ht]
+% \begin{minted}{text}
+% $ ./gradlew tasks --group application
+
+% ...
+
+% > Task :tasks
+
+% ------------------------------------------------------------
+% Tasks runnable from root project
+% ------------------------------------------------------------
+
+% Application tasks
+% -----------------
+% run_rastatt_long-term-module
+% run_rastatt_short-term-module_100p
+% run_rastatt_short-term-module_10p
+% run_rastatt_short-term-module_1p
+
+% ...
+
+% \end{minted}
+% \caption{List of the available Gradle tasks}
+% \label{listing:list-tasks}
+% \end{listing}
+
+% However, your own scenarios can also be started with .sh and .bat files as described in \ref{sec:first_steps_script}. For each configuration file read, corresponding executable files are stored in the \emph{run} folder.
+
+
+
+\section{First Evaluations of mobiTopp Results}
+\label{sec:first_eval}
+
+\mT produces various result files in .csv format, which can be evaluated using programming languages such as Python or R.
+
+Both Python and R are suitable for users without any programming experience.
+\doclink{https://www.w3schools.com/python/default.asp}{Python W3Schools} and \doclink{https://www.w3schools.com/r/default.asp}{R W3Schools} offer a good online tutorial for the respective language with many examples and exercises.
+For users who already have experience with other programming languages such as Java, JavaScript, C++, or C\#, Python is recommended.
+R is a language that originates from statistics, with which data can be evaluated in a very straightforward way, and it is easy to learn.
+
+\subsection{Evaluations with Python}
+\label{sec:python_eval}
+Useful Python/pandas commands:
+
+\begin{itemize}
+    \item \textbf{os.path.join}: combine file paths: e.g. os.path.join("path/test", "file.txt") = "path/test/file.txt"
+
+
+    \item \textbf{pandas.read\tus csv}: read a csv file as a DataFrame (table); arguments: file path, separator: e.g. pandas.read\tus csv(path, sep=";") = DataFrame
+
+
+    \item \textbf{len}: length of a DataFrame: len(dataframe) = number of rows in the DataFrame
+
+
+    \item Selecting a column of a DataFrame: <DATAFRAME\tus VARIABLE>.<ATTRIBUTE\tus NAME>
+
+
+    \item \textbf{value\tus counts()}: distribution of the values of a DataFrame column: e.g. dataframe.gender.value\tus counts() = (FEMALE: 0.51, MALE: 0.49)
+
+
+    \item \textbf{min() mean() median() max() quantile(0.42)}: statistical measures of a DataFrame column: e.g. dataframe.age.mean() = 44.108
+
+
+    \item \textbf{groupby()}: group a DataFrame by the values of a column: e.g. dataframe.groupby("householdId")
+
+
+    \item \textbf{pandas.merge()}: join two DataFrames on a common attribute: e.g. pandas.merge(df1, df2, on="householdId")
+
+
+\end{itemize}
+
+
+\subsection{Evaluations with R}
+\label{sec:r_eval}
+Standard methods for working in R:
+\begin{itemize}
+    \item \textbf{fread(), fwrite()}: read and write a CSV file
+    \item \textbf{nrow()}: print the number of rows of a data frame
+    \item \textbf{colnames()}: print the attributes of a data frame
+    \item \textbf{table()}: create a frequency table of a column: e.g. table(households\$nominalSize)
+
+    \item \textbf{head(), tail()}: print the beginning or end of a data frame
+    \item \textbf{View()}: display a data frame
+    \item \textbf{merge()}: merge two data frames: e.g. merge(households, persons, by = "householdId")
+\end{itemize}
+
+Filtering and grouping data: the notation is DT[i, j, by], where i is used for filtering, j for selecting columns and editing data, and by for grouping.
+Examples:
+\begin{itemize}
+    \item households[nominalSize == 1]
+    \item households[nominalSize == 2 \& numberOfMinors == 1]
+    \item households[, .(number\_of\_households = .N), by = "homeZone"]
+    \item households[, .(mean\_size = mean(nominalSize)), by = "homeZone"]
+\end{itemize}
+
+More information: https://cran.r-project.org/web/packages/data.table/vignettes/datatable-intro.html
+
+\newpage
+\subsection{Evaluation of the Long-Term Module}
+\label{sec:first_eval_long}
+
+\subsubsection{Households}
+\label{sec:eval_households}
+
+\begin{listing}[!ht]
+\begin{minted}{python}
+from pandas import read_csv
+from os.path import join
+
+# result folder of the long-term module
+_path = r"...\mobiTopp-tutorial\results\long-term\demand-data"
+
+### Analysis of the households
+_households = read_csv(join(_path, "household.csv"), sep=";")
+
+# household attributes
+household_attributes = list(_households.columns)
+
+# number of households
+num_of_households = len(_households)
+
+# households per zone
+households_per_zone = _households.homeZone.value_counts()
+
+# number of cars per household
+cars_per_household = _households.totalNumberOfCars
+                                .value_counts()
+...
+
+\end{minted}
+\caption{Evaluation of the households in Python}
+\label{listing:eval_hh_py}
+\end{listing}
+
+
+\begin{listing}[!ht]
+\begin{minted}{R}
+# install.packages("data.table")
+library(data.table)
+
+### Analysis of the households
+households <- fread(".../demand-data/household.csv")
+
+# number of households
+nrow(households)
+
+# home zones of the households
+table(households$homeZone)
+
+# number of cars per household
+table(households$totalNumberOfCars)
+...
+
+\end{minted}
+\caption{Evaluation of the households in R}
+\label{listing:eval_hh_R}
+\end{listing}
+
+
+\FloatBarrier
+\newpage
+
+\subsubsection{Persons}
+\label{sec:eval_persons}
+
+\begin{listing}[!ht]
+\begin{minted}{python}
+...
+### Analysis of the persons
+_persons = pd.read_csv(join(_path, "person.csv"), sep=";")
+
+# person attributes
+person_attributes = list(_persons.columns)
+
+# number of persons
+num_of_persons = len(_persons)
+
+# age
+mean_age = _persons.age.mean()
+
+# sex
+gender_distr = _persons.gender.value_counts(normalize=True)
+
+# employment
+employment_distr = _persons.employment.value_counts()
+
+# number of persons per household
+household_size_distr = _persons.groupby("householdId")
+                               .size().value_counts()
+
+### Evaluation of mobility tools
+# commuter ticket
+ticket_distr = _persons.hasCommuterTicket.value_counts()
+
+# driving license
+license_distr = _persons.hasLicense.value_counts()
+...
+
+\end{minted}
+\caption{Evaluation of the persons in Python}
+\label{listing:eval_pers_py}
+\end{listing}
+
+
+\begin{listing}[!ht]
+\begin{minted}{R}
+...
+### Analysis of the persons
+persons <- fread(".../demand-data/person.csv")
+
+# number of persons
+nrow(persons)
+
+# age
+mean(persons$age)
+
+# sex
+table(persons$gender) / nrow(persons)
+
+# employment
+table(persons$employment)
+
+# advanced: number of persons per household
+table(persons[, .(number_of_household_members = .N),
+      by = "householdId"]$number_of_household_members)
+
+### Evaluation of mobility tools
+# commuter ticket
+table(persons$hasCommuterTicket)
+
+# driving license
+table(persons$hasLicense)
+...
+
+\end{minted}
+\caption{Evaluation of the persons in R}
+\label{listing:eval_pers_R}
+\end{listing}
+
+\FloatBarrier
+
+\subsubsection{Persons X Households}
+\label{sec:eval_persons_households}
+
+\begin{listing}[!ht]
+\begin{minted}{python}
+...
+from pandas import merge
+
+### Joining the person and household tables
+### (required for some questions)
+_merged = merge(_persons, _households, on="householdId")
+_age = _merged.age # shortcut for the 'age' attribute
+
+# distribution of minors and adults
+# across the zones
+persons_per_zone = _merged.homeZone.value_counts()
+minors_per_zone = _merged[_age < 18].homeZone.value_counts()
+adults_per_zone = _merged[_age >= 18].homeZone.value_counts()
+
+\end{minted}
+\caption{Evaluation of persons X households in Python}
+\label{listing:eval_pers_x_hh_py}
+\end{listing}
+
+
+\begin{listing}[!ht]
+\begin{minted}{R}
+...
+### Joining the person and household tables
+### (required for some questions)
+merged <- merge(persons, households, by = "householdId")
+
+# distribution of minors and adults
+# across the zones
+table(merged$homeZone)
+table(merged[age < 18]$homeZone)
+table(merged[age >= 18]$homeZone)
+
+\end{minted}
+\caption{Evaluation of persons X households in R}
+\label{listing:eval_pers_x_hh_R}
+\end{listing}
+
+\subsection{Evaluation of the Short-Term Module}
+\label{sec:first_eval_short}
+
+
+\subsubsection{Trips}
+\label{sec:eval_trips}
+
+\begin{listing}[!ht]
+\begin{minted}{python}
+###### Evaluations short-term module #######
+
+import pandas as pd
+from os.path import join
+import matplotlib
+matplotlib.style.use('fivethirtyeight')
+
+_path = '...mobiTopp-tutorial/results'
+_short_term_paht = join(_path, 'short-term')
+_long_term_paht = join(_path, 'long-term', 'demand-data')
+
+### Getting started (overview of the data) ####
+_trip_file = join(_short_term_paht,
+                  'demandsimulation.csv')
+_trips = pd.read_csv(_trip_file, sep=';')
+
+# attributes and head of the trip table
+trip_attributes = _trips.columns
+trips_head = _trips.head()
+
+# number of all trips
+num_of_trips = len(_trips)
+
+# distribution of the trips across persons
+_trips_per_person = _trips.groupby('personId').size()
+_trips_per_person.hist(bins=20) # histogram plot
+
+num_of_trips_distr = _trips_per_person.value_counts()
+...
+\end{minted}
+\caption{Evaluation of the simulated trips in Python}
+\label{listing:eval_trips_py}
+\end{listing}
+
+\begin{listing}[!ht]
+\begin{minted}{R}
+###### Evaluations short-term module #######
+
+### Setup ####
+# load the data.table library
+# (simplified work with data)
+library(data.table)
+
+### Getting started (overview of the data) ####
+# read the trip table
+trips <- fread("...demandsimulation.csv")
+
+# attributes and head of the trip table
+colnames(trips)
+head(trips)
+
+# number of all trips
+nrow(trips)
+
+# distribution of the trips across persons
+number_of_trips_per_person
+    <- trips[, .(number_of_trips = .N), by = "personId"]
+hist(number_of_trips_per_person$number_of_trips)
+...
+
+\end{minted}
+\caption{Evaluation of the simulated trips in R}
+\label{listing:eval_trips_R}
+\end{listing}
+
+
+\subsubsection{Modal Split}
+\label{sec:eval_modal_split}
+
+\begin{listing}[!ht]
+\begin{minted}{python}
+...
+### Trip-based modal split ####
+modal_split_abs =_trips.mode.value_counts()
+modal_split_rel =_trips.mode.value_counts(normalize=True)
+
+# create a function to compute the modal split
+# purpose: keep the following code clearer
+def modal_split(trip_df):
+    return trip_df.mode.value_counts(normalize=True)
+
+test_modal_split_funtion = modal_split(_trips)
+
+# modal split for trips within Rastatt
+# (origin and destination in zones with id below 6200)
+_sourceZone = _trips.ZoneStart
+_targetZone = _trips.ZoneEnd
+
+modal_split_in_rastatt
+  = modal_split(_trips[(_sourceZone < 6200)
+    & (_targetZone < 6200)])
+
+# modal split of work trips
+_activityType = _trips.activityType
+modal_split_work = modal_split(_trips[_activityType == 1])
+...
+\end{minted}
+\caption{Evaluation of the modal split in Python}
+\label{listing:eval_modal_split_py}
+\end{listing}
+
+\begin{listing}[!ht]
+\begin{minted}{R}
+...
+### Trip-based modal split ####
+# simple computation
+table(trips$mode)
+table(trips$mode) / nrow(trips)
+
+# create a function to compute the modal split
+# purpose: keep the following code clearer
+modal_split <- function(trips_filtered){
+  return(table(trips_filtered$mode) / nrow(trips_filtered))
+}
+modal_split(trips)
+
+# modal split for trips within Rastatt
+# (origin and destination in zones with id below 6200)
+modal_split(trips[ZoneStart < 6200 & ZoneEnd < 6200])
+
+# modal split of work trips
+modal_split(trips[activityType == 1])
+...
+\end{minted}
+\caption{Evaluation of the modal split in R}
+\label{listing:eval_modal_split_R}
+\end{listing}
+
+\FloatBarrier
+\subsubsection{Passenger Kilometers}
+\label{sec:eval_trip_dist}
+
+\begin{listing}[!ht]
+\begin{minted}{python}
+...
+### Distance-based modal split ####
+# sum of km per mode and relative share
+km_per_mode =
+    _trips.groupby('mode').distance_km.sum().to_frame()
+km_per_mode['share'] = km_per_mode / km_per_mode.sum()
+...
+\end{minted}
+\caption{Evaluation of the passenger kilometers in Python}
+\label{listing:eval_trip_dist_py}
+\end{listing}
+
+
+
+
+\begin{listing}[!ht]
+\begin{minted}{R}
+...
+### Distance-based modal split ####
+# sum of km per mode
+km_per_mode
+ <- trips[, .(dist_cum = sum(distance_km)), by = "mode"]
+km_per_mode
+
+# relative share
+km_per_mode[, share_dist := dist_cum / sum(dist_cum)]
+km_per_mode
+...
+\end{minted}
+\caption{Evaluation of the passenger kilometers in R}
+\label{listing:eval_trip_dist_R}
+\end{listing}
+
+\newpage
+\subsubsection{Trips X Persons}
+\label{sec:eval_trip_x_person}
+
+\begin{listing}[!ht]
+\begin{minted}{python}
+...
+### Joining the trip table with the person table ####
+# load the person table
+_person_file = join(_long_term_paht,'person.csv')
+_persons = pd.read_csv(_person_file, sep=';')
+
+_trips_persons = pd.merge(_trips, _persons,
+                          left_on='personId',
+                          right_on='personId')
+
+# check the columns of the resulting table
+merged_columns = _trips_persons.columns
+
+
+# modal split for persons under 18 vs. 18 and older
+_age = _trips_persons.age
+modal_split_minors = modal_split(_trips_persons[_age < 18])
+modal_split_adults = modal_split(_trips_persons[_age >= 18])
+\end{minted}
+\caption{Evaluation of trips X persons in Python}
+\label{listing:eval_trip_x_person_py}
+\end{listing}
+
+
+\begin{listing}[!ht]
+\begin{minted}{R}
+...
+### Joining the trip table with the person table ####
+# load the person table
+path_longterm_output <- ".../mobiTopp-tutorial/results/long-term/demand-data"
+persons <- fread(paste(path_longterm_output,
+                       "person.csv", sep="/"))
+
+# join the person and trip tables
+trips_persons <- merge(trips, persons,
+                       by.x = "personId",
+                       by.y = "personId")
+
+# check the columns of the resulting table
+colnames(trips_persons)
+
+# modal split for persons under 18 vs. 18 and older
+modal_split(trips_persons[age < 18])
+modal_split(trips_persons[age >= 18])
+\end{minted}
+\caption{Evaluation of trips X persons in R}
+\label{listing:eval_trip_x_person_R}
+\end{listing}
+
+\FloatBarrier

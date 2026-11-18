@@ -3,3 +3,18 @@ ensure_path('TEXINPUTS', '../shared//');
 
 # Separate output directory per language (TeXiFy passes the same folder via -outdir)
 $out_dir = '../../../out/de';
+
+# After a successful build, copy the PDF next to the language folders with a descriptive name,
+# so it can be committed (out/ is ignored by git). Warnings (e.g. undefined references) still count as success.
+add_hook('compile_end', sub {
+    our $compile_status;
+    return unless $compile_status == 0 || $compile_status == 1;
+    require File::Copy;
+    my $pdf = "$out_dir/$root_filename.pdf";
+    my $target = '../hitchhikers-guide-mobitopp-de.pdf';
+    if (-e $pdf) {
+        File::Copy::copy($pdf, $target)
+            ? print "Latexmk: Copied '$pdf' to '$target'\n"
+            : warn "Latexmk: Could not copy '$pdf' to '$target': $!\n";
+    }
+});

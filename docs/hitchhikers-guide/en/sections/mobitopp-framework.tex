@@ -1,0 +1,984 @@
+\chapter{The mobiTopp Framework}
+\label{ch:framework}
+
+This chapter describes the most important concepts of the new \mT framework (\code{mobitopp-reengineering}, version 1.2.0) that the tutorial project is built on.
+It goes from the general concepts via the respective Kotlin DSL (domain-specific language) to examples from the tutorial.
+It covers:
+\begin{itemize}
+    \item how a simulation is composed of \emph{model steps} (\cref{sec:fw-modelsteps}),
+    \item the model steps provided by the framework (\cref{sec:fw-available-steps}),
+    \item reading CSV files (\cref{sec:fw-csv}),
+    \item agents, events, and state machines (\cref{sec:fw-statemachine}),
+    \item the mode availability rules (\cref{sec:fw-availability}),
+    \item defining choice models with the Kotlin DSL (\cref{sec:fw-choicemodels}), and
+    \item writing results as plots and CSV files (\cref{sec:fw-results}).
+\end{itemize}
+
+More detailed descriptions of the individual topics can be found in the \code{docs/} folder of the tutorial project.
+
+%==================================================================================================
+\section{Building a Simulation from Model Steps}
+\label{sec:fw-modelsteps}
+
+In \mT, a simulation is split into individual work steps that are executed one after another, the so-called \emph{model steps}.
+Each step does exactly one job, e.g., loading data, modifying entities, or running a simulation module.
+The key properties of this design are:
+\begin{itemize}
+    \item \textbf{Sequential execution:} The steps are executed in the order in which they are declared.
+    \item \textbf{Two phases:} Every simulation first runs in \emph{validation} mode and then in \emph{execution} mode.
+    \item \textbf{Context:} The steps run within a \emph{context} that provides access to data, configuration, and reporting.
+    \item \textbf{Reporting:} Successes, warnings, and errors are logged automatically for each step.
+\end{itemize}
+
+\subsection{Simulation, Config, and Context}
+\label{sec:fw-simulation}
+
+The entry point is the class \code{Simulation}.
+It receives a configuration object (\emph{config}) and a function that creates a new \emph{context}.
+The model steps are then declared in the \code{steps} method (\cref{listing:fw-simulation}).
+
+\begin{itemize}
+    \item \textbf{Config} (in the tutorial \code{RastattConfig}): contains all static parameters, e.g., file paths, random seed, simulation period, units, and code plans.
+    To do so, the config implements interfaces such as \code{SourceFilesConfig}, \code{SimulationConfig}, or \code{ActivityTypesConfig}.
+    \item \textbf{Context} (in the tutorial \code{RastattContext}): contains the intermediate results of the model steps, e.g., the loaded zones, households, persons, and agents as well as the choice models.
+    The context also implements matching interfaces such as \code{HasZoneRepo} or \code{HasPersonRepo}.
+\end{itemize}
+
+Which interfaces the config and the context have to implement follows from the model steps that are used.
+If an interface is missing, the Kotlin compiler already reports an error.
+The context is passed as a function so that the simulation can create a fresh context for both the validation phase and the execution phase.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+fun main(args: Array<String>) {
+    Simulation(RastattConfig()) {
+        RastattContext()
+    }.steps {
+        loadImpedance()
+
+        zones(sealed = true) {
+            loadZones(zoneCsv())
+        }
+
+        households {
+            loadHouseholds(householdCsv())
+            filterFractionOfPopulation()
+            assignHouseholdLocation()
+        }
+        // ...
+        simulate()
+        writeTrips()
+        createHtmlReport()
+    }
+}
+\end{minted}
+\caption{A simulation composed of model steps (shortened from \code{MainShortTerm.kt})}
+\label{listing:fw-simulation}
+\end{listing}
+
+\subsection{Validation and Execution Phase}
+\label{sec:fw-phases}
+
+To find errors as early as possible, every simulation runs in two phases:
+\begin{enumerate}
+    \item \textbf{Validation:} All steps are run in validation mode.
+    Computationally expensive logic is skipped; instead, obvious mistakes are detected, e.g., missing files, missing CSV columns, invalid parameters, or repositories that have not been sealed.
+    If an \emph{error} is reported, the simulation stops before the execution phase begins.
+    \item \textbf{Execution:} If the validation was successful, the context is reset and all steps are run again, this time in execution mode.
+    Only now is the actual simulation logic executed.
+\end{enumerate}
+This way, e.g., a wrong file path in the last output step is noticed after a few seconds rather than after a simulation that ran for hours.
+
+\subsection{Reporting Errors and Warnings}
+\label{sec:fw-report}
+
+Every model step automatically logs its status in the context.
+Four levels are distinguished:
+\begin{itemize}
+    \item \textbf{Success:} The step completed as expected.
+    \item \textbf{Normal:} Informational messages.
+    \item \textbf{Warning:} Potential problems that do not stop the simulation (e.g., inconsistencies in the data).
+    \item \textbf{Error:} Critical errors.
+    During validation they prevent the execution; during execution they mark a failed run.
+\end{itemize}
+At the end of each phase, a summary of all steps is printed to the console.
+In addition, the step \code{createHtmlReport()} writes an HTML report with all messages, run times, and plots to the results directory.
+For custom checks, the framework provides helper functions such as \code{validateCondition}, \code{validateNoException}, \code{validateFileReadAccess}, and \code{validateFileWriteAccess}.
+% CHECK: exact signatures of the validation helpers (validateCondition is defined as Context member function in core.modelsteps; validateFileReadAccess is only used privately in LoadRoadNetworkStep.kt).
+
+\subsection{Custom Model Steps}
+\label{sec:fw-own-steps}
+
+The basic building block is the function \code{modelStep}.
+It receives a name, an (optional) list of validation checks, and the actual execution block.
+In validation mode only the checks are run, in execution mode only the block.
+All other model steps of the framework are built on \code{modelStep} internally; custom steps should do the same.
+
+\begin{minted}{kotlin}
+fun <C : Context> C.modelStep(
+    name: String,
+    validation: Validation<C> = emptyList(),
+    execution: C.() -> Unit,
+)
+\end{minted}
+
+A simple example is the step that writes all simulated activities to a CSV file in the tutorial (see \cref{sec:fw-csv-output}):
+\begin{minted}{kotlin}
+modelStep("write activities") {
+    persons().asSequence()
+        .flatMap { it.schedule.pastActivities() }
+        .logAsCsv("simulated_activities.csv", "zone", "purpose") {
+            log(it.location.zoneId.value, it.type)
+        }
+}
+\end{minted}
+
+The variant \code{repositoryDependentStep} additionally ensures that certain repositories are \emph{sealed}, i.e., immutable, before the step is executed.
+This way, a step can rely on the data it depends on not changing anymore.
+
+\subsection{Repository Scopes and Convenience Functions}
+\label{sec:fw-scopes}
+
+The entities of the simulation (zones, households, persons, vehicles, \dots) are managed in \emph{repositories}.
+Functions such as \code{zones \{\}}, \code{households \{\}}, or \code{persons \{\}} open a scope for the respective mutable repository (internally via \code{mutableRepositoryScope}).
+With \code{sealed = true}, the repository is sealed after the scope.
+
+Within such a scope, convenience functions are available that already contain the \code{modelStep} wrapper (\cref{tab:fw-scope-steps}).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}llp{9cm}@{}}
+\toprule
+\textbf{Function} & \textbf{Level} & \textbf{Description} \\
+\midrule
+\code{mutatingStep} & -- & Checks that the repository is not sealed. \\
+\code{addResourceStep} & collection & Adds entities from a \code{Resource}. \\
+\code{addCsvResourceStep} & collection & Like \code{addResourceStep}, for a \code{CsvResource}. \\
+\code{loadCsvStep} & collection & Creates the \code{CsvResource} from path, parser, and delimiter. \\
+\code{updateEachStep} & element & Modifies each element. \\
+\code{updateBulkStep} & collection & Modifies all elements together. \\
+\code{transformEachStep} & element & Replaces each element (or removes it if \code{null}). \\
+\code{transformBulkStep} & collection & Replaces elements based on the whole collection. \\
+\code{filterStep} & collection & Removes elements that do not satisfy a predicate. \\
+\code{forEachStep} & element & Read-only access to each element. \\
+\code{forAllStep} & collection & Read-only access to the whole collection. \\
+\bottomrule
+\end{tabular}
+\caption{Convenience functions within a repository scope}
+\label{tab:fw-scope-steps}
+\end{table}
+
+\cref{listing:fw-households} shows how these functions can be combined.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+households(sealed = true) {
+    // load households from the CSV file given in the config
+    loadHouseholds(householdCsv())
+
+    // only keep households with a positive income
+    filterStep("Filter positive income") { h ->
+        h.incomePerMonth > 0.euros
+    }
+
+    // modify each element individually
+    updateEachStep("Set base income") { h ->
+        h.incomePerMonth = 1500.euros
+    }
+
+    // modify all elements together
+    updateBulkStep("Normalize incomes") { households ->
+        val mean = households.map { it.incomePerMonth.euros }.average().euros
+        households.forEach { it.incomePerMonth = mean }
+    }
+
+    // read-only: print the count
+    forAllStep("Log household count") { households ->
+        println("Final count: ${households.size} households.")
+    }
+}
+\end{minted}
+\caption{Repository scope with convenience functions, using households as an example}
+\label{listing:fw-households}
+\end{listing}
+% CHECK: field name incomePerMonth on MutableHousehold (taken from docs/model_steps.md, not verified against 1.2.0).
+
+%==================================================================================================
+\section{Available Model Steps}
+\label{sec:fw-available-steps}
+
+The framework provides ready-made model steps in the packages \code{application.steps.parser} and \code{application.steps.model}.
+The following overview is not complete; a detailed list including the respective requirements on the config and the context can be found in \code{docs/model\_step\_implementations.md}.
+
+\subsection{Loading Entities}
+\label{sec:fw-load}
+
+Following the same pattern, there is a scope, a load step, and a function describing the data source (\code{Resource}) for each entity (\cref{tab:fw-load-steps}).
+By default, the resource functions read the path and the delimiter from the config and create a binary cache when the data is first read (in the tutorial under \code{results/short-term/cache}), which speeds up later runs.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Entity} & \textbf{Scope} & \textbf{Load step} & \textbf{Resource} \\
+\midrule
+Zones & \code{zones} & \code{loadZones} & \code{zoneCsv} \\
+Sharing providers & \code{sharingProviders} & \code{loadSharingProviders} & \code{bikeSharingProviderCsv}, \dots \\
+DRT providers & \code{drtProviders} & \code{loadDrtProviders} & \code{ridePoolingProviderCsv} \\
+Households & \code{households} & \code{loadHouseholds} & \code{householdCsv} \\
+Persons & \code{persons} & \code{loadPersons} & \code{personCsv} \\
+Activities & \code{plannedActivities} & \code{loadActivities} & \code{plannedActivityCsv} \\
+Fixed destinations & -- & \code{fixedDestinations} & \code{fixedDestinationCsv} \\
+Cars & \code{cars} & \code{loadCars} & \code{carCsv} \\
+\bottomrule
+\end{tabular}
+\caption{Model steps for loading entities from CSV files}
+\label{tab:fw-load-steps}
+\end{table}
+
+In addition, there are variants for reading and writing a custom binary format (e.g., \code{loadZonesFromBinary}, \code{writeHouseholdBinary}).
+Further input data is loaded with the following steps:
+\begin{itemize}
+    \item \code{loadImpedance()}: travel time, cost, and distance matrices from the paths given in the config.
+    \item \code{loadTeleportation()}: an impedance model without costs and with minimal duration and distance, useful for testing.
+    \item \code{loadVisumNetwork(file)}: a road network from a Visum \code{.net} file.
+    \item \code{loadAttractivenessModelFromCsv()}: the attractiveness of the zones per activity type.
+\end{itemize}
+
+\paragraph{Customizing the parsers.}
+The default parsers expect specific column names.
+If your own input data deviates from them, the parser can be customized.
+The tutorial uses this to adjust the column mapping of the bike sharing stations (\cref{listing:fw-custom-parser}).
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+sharingProviders(sealed = true) {
+    loadSharingProviders(
+        bikeSharingProviderCsv(
+            parser = bikeSharingProviderStationParser {
+                columns = SharingProviderByStationCsvColumns(
+                    provider = "system",
+                    numVehicles = "num_vehicles",
+                    zone = "zoneId",
+                    uid = "zoneId",
+                    name = "zoneId"
+                )
+                zonesByFoot = zonesByFootInRadius(500.meters)
+            }
+        )
+    )
+}
+\end{minted}
+\caption{Customized CSV parser for bike sharing stations (from \code{MainShortTerm.kt})}
+\label{listing:fw-custom-parser}
+\end{listing}
+
+\subsection{Model Steps for Models}
+\label{sec:fw-model}
+
+The following steps run models or algorithms on the loaded data:
+\begin{itemize}
+    \item \code{filterFractionOfPopulation()}: keeps only a fraction of the households (\code{fractionOfPopulation} from the config), e.g., for faster test runs.
+    \item \code{assignHouseholdLocation()}: assigns each household a home coordinate close to the zone centroid.
+    \item \code{assignMainCarUsers()}: determines the main users of the household cars.
+    \item \code{addDrtMembershipsIf \{ person, provider -> \dots \}}: adds memberships with on-demand providers (DRT) to persons.
+    \item \code{newDrtProvider \{\}} and \code{simpleDrtAlgorithm(\dots)}: create a DRT provider and configure a simple, matrix-based dispatching algorithm.
+    \item \code{loadDestinationChoiceModel(\dots)}: sets the destination choice model.
+    \item \code{loadAvailabilityModel()} or \code{loadCustomAvailabilityModel \{\}}: sets the mode availability model (\cref{sec:fw-availability}).
+    \item \code{buildSimulationAgents(\dots)}: creates the simulation agents from the person and DRT data, including their state machines (\cref{sec:fw-statemachine}).
+    \item \code{simulate()}: runs the agent-based simulation, in parallel by default.
+\end{itemize}
+
+\subsection{Results}
+\label{sec:fw-result-steps}
+
+\code{writeTrips()} writes all simulated trips to a CSV file (\code{demandsimulation.csv} in the results directory),
+\code{addPlot \{\}} creates charts (\cref{sec:fw-plots}), and
+\code{createHtmlReport()} summarizes the messages and plots of all steps in an HTML report.
+
+%==================================================================================================
+\section{Reading CSV Files}
+\label{sec:fw-csv}
+
+CSV files are the most common kind of input data in \mT.
+The framework separates \emph{reading} the file (\code{CsvReader}) from \emph{converting} the rows into objects (\code{CsvParser}).
+
+\subsection{CsvReader and Row}
+\label{sec:fw-csv-reader}
+
+A \code{CsvReader} provides the column names, the number of rows, a description of the data source (for meaningful error messages), and above all a sequence of rows (\code{Row}).
+When created, the default implementation \code{DefaultCsvReader} only reads the header of the file and counts the rows; the rows themselves are only read when the sequence is iterated (\emph{lazily}).
+The default delimiter is the semicolon; delimiters within double quotes are ignored.
+
+Values of a row are accessed by column name or index and optionally converted:
+\begin{minted}{kotlin}
+val value: String = row("column_name")
+val other: Int = row("other_column", String::toInt)
+val third: Int = row.valueAt(4, String::toInt)
+\end{minted}
+
+\subsection{CsvParser}
+\label{sec:fw-csv-parser}
+
+A \code{CsvParser} converts each row into an object of the target type.
+If the conversion returns \code{null}, the row is discarded and, depending on the chosen error handling (\code{ErrorHandling}, set to \code{THROW} in the tutorial config), a message is printed or an exception is thrown.
+For common data types there are typed column accessors (\cref{listing:fw-csv-parser}).
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+val parser = CsvParser<Entity> { row ->
+    Entity(
+        name = row("name"),
+        count = row.int("count"),
+        weight = row.double("weight"),
+        active = row.boolean("active"),
+        share = row.share("share"),          // value in [0,1]
+        distance = row.kilometers("dist"),
+        price = row.euros("price"),
+        mode = row.decode("mode", decoder),  // decode a code plan value
+    )
+}
+
+parser.parse("test.csv")  // Sequence<Entity>
+\end{minted}
+\caption{A custom CSV parser with typed columns}
+\label{listing:fw-csv-parser}
+\end{listing}
+% CHECK: Row.share / Row.kilometers / Row.boolean / Row.decode exist as listed in docs/csv_parsing.md (Row.int, Row.double and Row.euros were verified in utils/csv/CsvColumnTypes.kt).
+
+For special cases there are further parsers:
+\begin{itemize}
+    \item \code{SingleColumnParser}: reads only one column, with more precise error messages.
+    \item \code{CsvPairParser}: combines a key parser and a value parser into pairs.
+    \item \code{DefaultMapCsvParser} and \code{MapMergeCsvParser}: create a \code{Map}; for non-unique keys, \code{MapMergeCsvParser} collects all values in a list.
+\end{itemize}
+% CHECK: CsvPairParser name (not verified in 1.2.0 sources).
+
+%==================================================================================================
+\section{Agents, Events, and State Machines}
+\label{sec:fw-statemachine}
+
+The short-term simulation in \mT is event-based: \emph{agents} process \emph{events} and switch between \emph{states} while doing so.
+The behavior of an agent is described by a \emph{state machine}.
+
+\subsection{Core Concepts}
+\label{sec:fw-sm-concepts}
+
+\begin{itemize}
+    \item \textbf{Agents} (\code{Agent<M>}) are the actors of the simulation, e.g., persons, private cars, sharing stations, or DRT providers.
+    A \code{StateBasedAgent} uses a state machine to control its behavior.
+    Agents have two central methods: \code{init()} creates the first events, \code{processEvent(event)} processes an event and creates new events in response.
+    \item \textbf{Events} carry a \textbf{message} (\code{Message}) from a sender agent to a receiver agent, with a send time and a receive time.
+    \item \textbf{States} define how an agent responds to messages and when it switches to another state.
+    Each state has a \code{StateData} class that contains at least the current time and the agent.
+\end{itemize}
+
+The person agents of the tutorial use the state machine \code{personStateMachine} provided by the framework, which is passed to \code{buildSimulationAgents} (\cref{sec:fw-model}).
+It describes, e.g., that after an activity a person chooses a destination and a mode, travels the trip, and then starts the next activity.
+
+\subsection{The State Machine DSL}
+\label{sec:fw-sm-dsl}
+
+State machines are defined with the function \code{stateMachine}.
+There are four kinds of states:
+\begin{itemize}
+    \item \code{start(...)}: the start state,
+    \item \code{state(...)}: a reactive state that waits for messages,
+    \item \code{transState(...)}: a transitory state that immediately switches to another state with \code{next \{\}},
+    \item \code{finState(...)}: a final state.
+\end{itemize}
+
+Reactive states respond to messages with \code{on(...)} (without a state transition) or \code{transitionOn(...)} (with a possible state transition; \code{null} means no transition).
+In addition, there are conditional transitions with \code{transitionIf} and fallback transitions with \code{checkTransition}.
+In all blocks, a \code{send} object is available for sending messages:
+\code{send(message, to, at)} schedules a message for a later point in time, \code{send.now(message, to)} sends it immediately.
+
+The annotations \code{@StateCalled} and \code{@MessageCalled} generate code for state and message classes: a property for the type (e.g., \code{RedLight}) and a factory function (e.g., \code{redLight()}).
+This makes the definitions shorter and type-safe.
+\cref{listing:fw-trafficlight} shows a simple example of a traffic light.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+@MessageCalled("ChangeLight")
+object ChangeLightMessage : TrafficLightMessage()
+
+@StateCalled("RedLight")
+class RedLightData(time: AbsoluteTime, override val agent: TrafficLightAgent) : BaseStateData(time)
+// ... YellowLightData, GreenLightData analogously
+
+val trafficLight = stateMachine<TrafficLightAgent>("TrafficLight") {
+    start(RedLight, ::redLight) { send ->
+        send(changeLight(), self, time + 30.seconds)   // next change
+    }.transitionOn(ChangeLight) { _, _ ->
+        yellowLight()
+    }
+
+    state(YellowLight) { send ->
+        send(changeLight(), self, time + 3.seconds)
+    }.transitionOn(ChangeLight) { _, _ ->
+        greenLight()
+    }
+
+    state(GreenLight) { send ->
+        send(changeLight(), self, time + 27.seconds)
+    }.transitionOn(ChangeLight) { _, _ ->
+        redLight()
+    }
+}
+\end{minted}
+\caption{State machine of a traffic light}
+\label{listing:fw-trafficlight}
+\end{listing}
+
+\subsection{Visualizing State Machines}
+\label{sec:fw-sm-plantuml}
+
+To check the configured behavior, the states visited and the messages sent during a simulation can be recorded and rendered as PlantUML diagrams.
+To do so, a \code{StateMachineFactory} is wrapped with \code{withRecording()}:
+\begin{minted}{kotlin}
+val recordingFactory = personStateMachine.withRecording()
+
+RecordingStateMachine.recordInteractions()   // optional: record individual interactions
+// ... simulate ...
+val interactions = RecordingStateMachine.stopRecordingInteractions()
+
+RecordingStateMachine.stateMachineUsage.renderAsPumlStateCharts()
+\end{minted}
+% CHECK: personStateMachine is a StateMachineFactory (it is passed to buildSimulationAgents in MainShortTerm.kt) and stateMachineUsage / interactionRecorder property names on RecordingStateMachine.
+
+\begin{itemize}
+    \item \textbf{State charts} show, aggregated over all agents, all visited states, the transitions with the number of their occurrences, and the average time spent in each state (\cref{fig:fw-statechart}).
+    \item \textbf{Timing diagrams} (\code{renderAsPumlTimingDiagram}) and \textbf{sequence diagrams} (\code{renderAsPumlSequenceDiagram}) show the recorded interactions of a single agent and its communication partners over time.
+    Since this recording requires a lot of memory, it is switched on and off explicitly.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.8\textwidth]{example_statemachine}
+\caption{Example of a state chart generated from the simulation}
+\label{fig:fw-statechart}
+\end{figure}
+
+%==================================================================================================
+\section{Mode Availability}
+\label{sec:fw-availability}
+
+Before an agent chooses a mode for a trip, it must be known which modes are possible at all:
+Without a driving license nobody can drive a car, a bike left at home is not available at work, and bike sharing is only possible if a station with a free bike is within walking distance.
+The rule-based availability model answers these questions.
+
+\subsection{The Three Availability Stages}
+\label{sec:fw-av-stages}
+
+For each mode, availability is checked in three stages that build on each other (\cref{tab:fw-av-stages}).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lp{5.5cm}p{6.5cm}@{}}
+\toprule
+\textbf{Stage} & \textbf{Question} & \textbf{Example} \\
+\midrule
+static (\code{staticRule}) & Can the person use the mode at all? & Driving license and a car in the household; membership with a sharing provider \\
+provider (\code{providerRule}) & Is it available in the current situation, and which providers are affected? & The agent is at home, where the car is parked; an open station is within walking distance \\
+resource (\code{resourceRule}) & Which concrete resource is used? & The best free car of the household; the nearest station with a free vehicle \\
+\bottomrule
+\end{tabular}
+\caption{The three stages of mode availability}
+\label{tab:fw-av-stages}
+\end{table}
+
+This split allows the stages to be used at different points in time: the destination choice, e.g., can cheaply check provider availability for every potential destination, while the more expensive resource check is only done once for the chosen destination.
+
+\paragraph{Providers.}
+Some modes depend on resources that several agents share, e.g., the cars of a household or the vehicles of a sharing station.
+The provider stage therefore returns which providers are affected by the choice.
+In a parallel simulation, these providers are locked before the resource check so that two agents do not take the same vehicle.
+
+\paragraph{Resources.}
+The resource stage returns a \code{ModeResource} (or \code{null} if the mode is not available), e.g., \code{CarResource}, \code{BikeResource}, or \code{SharingFreeResource}.
+If a resource is not released at the end of a trip (e.g., the car is still parked at work), the agent also uses it for the next trip, without a new mode choice.
+This models \emph{home-based} modes: whoever leaves by car also comes back by car.
+
+\subsection{The Rule DSL}
+\label{sec:fw-av-dsl}
+
+The rules are defined with \code{availabilityRules \{\}}, one chain of the three stages per mode.
+Each block has access to the inputs of the stage (e.g., \code{person}, \code{agent}, \code{time}, \code{destination}) and to helper functions.
+\code{simpleAvailabilityOf(mode)} defines a mode that is always available and does not need a resource.
+During development, \code{help()} prints which properties and functions are available in the next block, e.g., \code{availabilityOf(car).help()}.
+
+\cref{listing:fw-availability} shows an excerpt from the rules of the tutorial (\code{mode/ModeAvailabilityRules.kt}).
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+fun tutorialModeAvailabilityRules(impedance: () -> Impedance) = availabilityRules {
+    // always available, no vehicle needed
+    simpleAvailabilityOf(pedestrian)
+
+    // driving license and car in the household; home-based, the household is the provider
+    availabilityOf(car).staticRule {
+        person.hasLicense && person.household.cars.isNotEmpty()
+    }.providerRule {
+        homeBasedVehicleRule(useProvider = true)
+    }.resourceRule {
+        characteristics.person.getBestCarOrNull()?.let { vehicle ->
+            CarResource(car, vehicle)
+        }
+    }
+
+    // one-way bike sharing: station within walking distance of origin and destination, with a free bike
+    availabilityOf(bikesharing).staticRule {
+        person.sharingMemberships.any { it.mode == mode }
+    }.providerRule {
+        sharingProviders.checkOperatingHours()
+            .stations()
+            .checkAgentInFootZones()
+            .checkDestinationInFootZones()
+            .checkAnyAvailable()
+    }.resourceRule {
+        sharingProviders.checkOperatingHours()
+            .stations()
+            .checkVehiclesAvailable()
+            .checkAgentInFootZones()
+            .selectMinDistOneWaySharing(pedestrian, impedance())
+    }
+}
+\end{minted}
+\caption{Availability rules of the tutorial (excerpt)}
+\label{listing:fw-availability}
+\end{listing}
+
+Note that:
+\begin{itemize}
+    \item A rule must be defined for every mode in the choice set; otherwise the simulation stops with an error.
+    \item The provider stage automatically checks the static rule first and excludes modes while the agent is still bound to the resource of another mode.
+    \item The impedance is passed as a function (\code{() -> Impedance}) because it is only loaded by a model step after the context has been created.
+    \item For common cases there are predefined rules, e.g., \code{defaultCarAvailability(car)}, \code{defaultBikeRule(bike)}, \code{defaultSharingStationRules(\dots)}, \code{defaultSharingFloatingRules(\dots)}, and \code{defaultDrtRules(drt)}.
+\end{itemize}
+
+The model is either set with the model step \code{loadCustomAvailabilityModel \{\}} or \code{loadAvailabilityModel()} (default rules), or assigned directly to the property \code{modeAvailability} of the context.
+In the tutorial, the model is set directly in the context (\code{RastattContext} in \code{MainShortTerm.kt}):
+\code{override var modeAvailability: ModeAvailabilityModel = tutorialModeAvailabilityRules \{ impedance \}}.
+A detailed description of all helper functions can be found in \code{docs/availability\_rule\_system.md}.
+
+%==================================================================================================
+\section{Defining Choice Models in Kotlin}
+\label{sec:fw-choicemodels}
+
+The decisions of the agents (e.g., car ownership, commuter ticket ownership, destination choice, and mode choice) are modeled with discrete choice models in \mT.
+The parameters of these models are usually estimated outside of \mT (e.g., with Apollo in R) and then transferred to the model.
+Typical results of a mode choice estimation are, e.g., an alternative-specific constant per mode as well as the influence of travel time, cost, trip purpose, and sociodemographic characteristics.
+
+In the new framework, choice models are described directly in the source code with a Kotlin DSL (library \code{discrete-choice}).
+A choice model consists of four parts, which are described in the following sections:
+\begin{enumerate}
+    \item the \textbf{parameter list} with the estimated beta parameters (\cref{sec:dcm-parameters}),
+    \item the \textbf{utility functions} per alternative, which combine parameters and characteristics (\cref{sec:dcm-utility}),
+    \item the \textbf{model structure}, which defines which alternatives exist and how they are arranged (\cref{sec:dcm-structure}),
+    \item the \textbf{choice function} (logit model), which computes choice probabilities from the utilities (\cref{sec:dcm-split}).
+\end{enumerate}
+\cref{sec:dcm-files} summarizes where the choice models of the tutorial are located and where they are used in the long-term and short-term modules.
+
+\subsection{Parameters}
+\label{sec:dcm-parameters}
+
+The parameters of a model are collected in a Kotlin \code{data class}.
+For each beta parameter, a name and a (default) value are entered: \code{val NAME: Double = VALUE,}.
+\cref{listing:dcm-parameters} shows an excerpt from the parameter list of the commuter ticket model.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+data class TicketParameters(
+    val asc_Ticket: Double = -0.312173681653899,
+    val b_hhgro_2: Double = -0.0256945305058742,
+    val b_weibl: Double = 0.0756731876254076,
+    val b_no_fspkw: Double = 0.995492805381457,
+    // ...
+)
+\end{minted}
+\caption{Parameter list of the commuter ticket model (excerpt from \code{commuterticket/TicketChoiceModel.kt})}
+\label{listing:dcm-parameters}
+\end{listing}
+
+The values entered are the default values of the parameter list.
+For scenarios or calibration steps, a new parameter list can be created in which only individual parameters get new values; all others keep their default value (see \cref{listing:dcm-scenario}).
+This keeps it traceable which parameters were changed compared to the estimation.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+val modeChoiceScenario1 = ModeChoiceParameters(
+    asc_bike = 25.5,
+    b_tt_ped = 1.2,
+)
+\end{minted}
+\caption{Scenario parameters for the mode choice (\code{mode/ModeChoiceModel.kt})}
+\label{listing:dcm-scenario}
+\end{listing}
+
+\subsection{Utility Functions}
+\label{sec:dcm-utility}
+
+For each alternative, a utility function is defined with \code{option(ALTERNATIVE) \{ choice, sit -> ... \}}.
+The function usually receives two arguments:
+\begin{itemize}
+    \item \code{choice}: the alternative whose utility is computed (e.g., \code{car}, \code{true}, \code{3}, or a zone),
+    \item \code{sit}: the choice situation, which contains the characteristics.
+\end{itemize}
+Within the function, the parameters of the parameter list can be used directly by their names.
+The return value is an arithmetic expression that yields the utility of the alternative as a \code{Double} (see \cref{listing:dcm-utility}).
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+option(pedestrian) { choice, sit ->
+    asc_ped +
+        age_0_17_on_asc_ped * (sit.age in 0..17) +
+        female_on_asc_ped * (sit.isFemale) +
+        inc_high_on_asc_ped * (sit.householdEconomicStatus in 4..5) +
+        zk_on_asc_ped * sit.hasCommuterTicket +
+        b_tt_ped * sit.travelTimeMinutes(pedestrian)
+}
+\end{minted}
+\caption{Utility function for the alternative pedestrian (excerpt from \code{mode/ModeChoiceModel.kt})}
+\label{listing:dcm-utility}
+\end{listing}
+
+\subsubsection{Characteristics}
+\label{sec:dcm-factors}
+
+Characteristics are accessed via \code{sit.PROPERTY} or \code{sit.PROPERTY(ARGUMENTS)}.
+Properties starting with \code{is} or \code{has} are Boolean values and are used as 0 or 1 in utility functions.
+Categorical properties (e.g., employment, household type, or economic status) return the code of the respective code plan (see \cref{code-plan}).
+Numerical properties such as age or income can be used in calculations directly.
+
+Which properties are available depends on the model, since each model uses its own kind of situation.
+The properties are defined in a separate file each (in \code{src/main/kotlin/}):
+\begin{itemize}
+    \item \textbf{Number of cars:} \code{cars/NumberOfCarsCharacteristics.kt}\\
+    Situation \code{NumberOfCarsCharacteristics}
+    \item \textbf{Commuter ticket:} \code{commuterticket/TicketCharacteristics.kt}\\
+    Situation \code{TicketCharacteristics}
+    \item \textbf{Bike sharing:} \code{bikesharing/BikesharingCharacteristics.kt}\\
+    Situation \code{BikesharingCharacteristics}
+    \item \textbf{Destination choice:} \code{destination/DestinationChoiceProperties.kt}\\
+    Situation \code{DestinationAlternative}
+    \item \textbf{Mode choice:} \code{mode/ModeChoiceProperties.kt}\\
+    Situation \code{ModeChoiceCharacteristics}
+\end{itemize}
+The person and household properties are defined in the same form for all models; \cref{tab:dcm-factors} lists the most important properties.
+
+{\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{7.0cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+\caption{Characteristics in the utility functions (selection)}
+\label{tab:dcm-factors} \\
+\toprule
+Property & Type & Remark \\
+\midrule
+\endfirsthead
+\toprule
+Property & Type & Remark \\
+\midrule
+\endhead
+\multicolumn{3}{l}{\textbf{Person}} \\
+\code{age} & Int & \\
+\code{isAgeIn(from, to)} & 0/1 & \\
+\code{hasBike}, \code{hasCommuterTicket}, \code{hasLicense} & 0/1 & \\
+\code{sex} & Int & male = 1, female = 2 \\
+\code{isFemale}, \code{isMale} & 0/1 & \\
+\code{incomeEuro} & Double & \\
+\code{employment} & Int & code plan Employment \\
+\code{isEmploymentFulltime}, \code{isEmploymentParttime}, \code{isEmploymentMarginal}, \code{isEmploymentUnemployed}, \code{isEmploymentStudent}, \code{isEmploymentStudentPrimary}, \code{isEmploymentStudentSecondary}, \code{isEmploymentStudentTertiary}, \code{isEmploymentEducation}, \code{isEmploymentHomekeeper}, \code{isEmploymentRetired}, \code{isEmploymentInfant}, \code{isEmploymentNone}, \code{isEmploymentUnknown} & 0/1 & \\
+\midrule
+\multicolumn{3}{l}{\textbf{Household}} \\
+\code{householdType} & Int & code plan HouseholdType \\
+\code{householdIncomeEuro} & Double & \\
+\code{householdSize}, \code{householdCars}, \code{adultsInHousehold} & Int & \\
+\code{householdEconomicStatus} & Int & code plan EconomicalStatus \\
+\code{isHouseholdEconomicStatusVeryLow}, \code{\dots Low}, \code{\dots Middle}, \code{\dots High}, \code{\dots VeryHigh} & 0/1 & \\
+\midrule
+\multicolumn{3}{l}{\textbf{Trip} (destination and mode choice)} \\
+\code{travelTimeMinutes(MODE)}, \code{travelCostEuro(MODE)}, \code{travelDistanceKm(MODE)} & Double & between origin and (potential) destination \\
+\code{travelTimeMinutesToFixed(MODE)}, \code{travelCostEuroToFixed(MODE)} & Double & from the destination to the next fixed destination \\
+\code{previousMode} & Int & code of the most recently used mode or -1 \\
+\code{isPrevModeBike}, \code{isPrevModeCar}, \code{isPrevModePassenger}, \code{isPrevModePedestrian}, \code{isPrevModePublicTransport}, \code{isPrevModePublicBikesharing} & 0/1 & \\
+\midrule
+\multicolumn{3}{l}{\textbf{Activity} (destination and mode choice)} \\
+\code{purpose} & ActivityType & code plan TutorialActivity \\
+\code{isPurposeWork}, \code{isPurposeBusiness}, \code{isPurposeEducationPrimary}, \code{\dots Secondary}, \code{\dots Tertiary}, \code{isPurposeShoppingDaily}, \code{isPurposeShoppingOther}, \code{isPurposeLeisureIndoor}, \code{isPurposeLeisureOutdoor}, \code{isPurposeService}, \code{isPurposeHome}, \code{isPurposePrivateBusiness}, \code{isPurposePrivateVisit}, \code{isPurposeUndefined} & 0/1 & \\
+\code{isFixedLocationPurpose}, \code{isAnyShoppingPurpose}, \code{isAnyEducationPurpose}, \code{isAnyLeisurePurpose} & 0/1 & destination choice \\
+\midrule
+\multicolumn{3}{l}{\textbf{Mode availability} (destination choice)} \\
+\code{isPedAvailable}, \code{isBikeAvailable}, \code{isCarAvailable}, \code{isPassengerAvailable}, \code{isPutAvailable}, \code{isBikesharingAvailable} & 0/1 & see \cref{sec:fw-availability} \\
+\bottomrule
+\end{longtable}
+}
+
+In addition, there are model-specific properties, e.g., \code{homeRegionType} and \code{householdNumberOfLicense} in the car model, \code{householdMembersBetween(from, to)} in the commuter ticket model, as well as \code{attractivity} and the logsums in the destination choice.
+% Note: some properties have different names on the seminar slides (adiltsInHousehold, isPreviousModeX, isAnyLeasurePurpose); the names in the source code are authoritative.
+
+If a characteristic is missing, it can be added as a Kotlin extension property in the respective file from \cref{sec:dcm-utility}.
+\cref{listing:dcm-new-factor} shows an example for the mode choice.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+// in mode/ModeChoiceProperties.kt
+val ModeChoiceCharacteristics.isSenior: Boolean
+    get() = age >= 65
+
+// usage in a utility function
+b_senior_on_asc_bike * sit.isSenior
+\end{minted}
+\caption{New characteristic as an extension property}
+\label{listing:dcm-new-factor}
+\end{listing}
+
+\subsubsection{Operators}
+\label{sec:dcm-operators}
+
+All Kotlin expressions can be used in the utility functions.
+Commonly needed are:
+\begin{itemize}
+    \item \textbf{Numerical operators:} \code{a + b}, \code{a - b}, \code{a * b}, \code{a / b}, parentheses \code{(a + b) * c}, and negation \code{-a}.
+    Mathematical functions such as \code{exp(a)}, \code{ln(a)}, \code{min(a, b)}, or \code{max(a, b)} are available via \code{import kotlin.math.*}\footnote{\url{https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.math/}}.
+    \item \textbf{Indicator function:} If a Boolean value is multiplied by a number (\code{(CONDITION) * TERM} or \code{TERM * (CONDITION)}), it is interpreted as 1 (true) or 0 (false).
+    The operators required for this are defined in \code{util/Util.kt}; with \code{.D} or \code{.I}, a Boolean value can also be converted explicitly to 1.0/0.0 or 1/0.
+    \item \textbf{Case distinction:} \code{if (CONDITION) a else b} yields the value of \code{a} if the condition is true, and the value of \code{b} otherwise.
+    \item \textbf{Logical operators:} or \code{a || b}, and \code{a \&\& b}, parentheses \code{(a || b) \&\& c}, and negation \code{!a}.
+    \item \textbf{Comparisons:} \code{a < b}, \code{a <= b}, \code{a == b}, \code{a >= b}, \code{a > b}, \code{a != b} (not equal).
+    \item \textbf{Ranges and lists:} \code{a in b..c} checks whether \code{a} lies between \code{b} and \code{c} (inclusive); \code{a in listOf(1, 2, 7, 8)} checks whether \code{a} is contained in the list.
+\end{itemize}
+
+\subsection{Model Structure}
+\label{sec:dcm-structure}
+
+The model structure defines which alternatives exist and how they are arranged.
+All structures have two type parameters: \code{C} is the kind of characteristics (the situation from \cref{sec:dcm-utility}) and \code{P} the kind of parameters (the parameter list).
+The structures are defined in \code{util/Util.kt}:
+\begin{itemize}
+    \item \code{binaryStructure<C, P> \{ ... \}}: two alternatives \code{true} and \code{false} (e.g., commuter ticket yes/no).
+    The utility of one alternative can be set to 0 as the reference.
+    \item \code{flatStructure<A, C, P> \{ ... \}}: any number of alternatives of the result type \code{A} (e.g., \code{Mode} or \code{Int}), one \code{option(...)} per alternative.
+    \item \code{nestedStructure<A, C, P> \{ ... \}}: like \code{flatStructure}, but alternatives can additionally be grouped into nests with \code{nest(NAME, LAMBDA) \{ ... \}}.
+    \item \code{destinationChoiceStructure<P> \{ ... \}}: for the destination choice; the result type (a location) and the kind of characteristics (\code{DestinationAlternative}) are predefined.
+    There is only one utility function, which is applied to all potential destinations.
+\end{itemize}
+
+\cref{listing:dcm-binary} shows the binary structure of the commuter ticket model.
+The mode choice (\code{tutorialModeChoiceModel}) uses a \code{flatStructure<Mode, ModeChoiceCharacteristics, ModeChoiceParameters>} with one \code{option(...)} per mode, the car model a \code{flatStructure<Int, ...>} with the alternatives 0 to 3.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+val commuterTicketChoiceModel =
+    binaryStructure<TicketCharacteristics, TicketParameters> {
+        option(false) { choice, sit ->
+            0.0 // reference alternative
+        }
+        option(true) { choice, sit ->
+            asc_Ticket +
+                b_weibl * sit.isFemale +
+                b_no_fspkw * (!sit.hasLicense) // ...
+        }
+    }.multinomialLogit("Example Ticket Assignment Choice Model Structure")
+        .build(TicketParameters())
+\end{minted}
+\caption{Binary model structure of the commuter ticket model (shortened)}
+\label{listing:dcm-binary}
+\end{listing}
+
+In a \code{nestedStructure}, each nest is created with a name and a value for the nest parameter $\lambda$.
+The value can be given as a fixed number (\code{nest("1\_or\_more", 0.5)}) or passed as a parameter from the parameter list (\code{nest("2\_or\_more", \{ lambda\_2\_or\_more \})}).
+With \code{forOptions(...)}, the same utility function can be defined for several alternatives.
+\cref{listing:dcm-nested} shows an example of a car ownership model with the nest structure ``0 cars'' vs.\ ``1 or more'' (within it ``1'' vs.\ ``2 or more'').
+The example is not part of the tutorial model; \code{asc\_more} and \code{lambda\_2\_or\_more} would have to be added to the parameter list.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+val nestedCarModel = nestedStructure<Int,
+        NumberOfCarsCharacteristics, NumberOfCarsParameters> {
+    option(0) { choice, sit ->
+        asc_0 + 0.5 * (sit.householdSize > 1) // ...
+    }
+    nest("1_or_more", 0.5) {
+        option(1) { choice, sit ->
+            asc_1 // ...
+        }
+        nest("2_or_more", { lambda_2_or_more }) {
+            option(2) { choice, sit ->
+                asc_2 // ...
+            }
+            forOptions(3..5) { choice, sit ->
+                asc_more + choice * -0.5 // ...
+            }
+        }
+    }
+}.nestedLogit("Nested Car Ownership").build(NumberOfCarsParameters())
+\end{minted}
+\caption{Example of a nested model structure}
+\label{listing:dcm-nested}
+\end{listing}
+
+The destination choice uses the \code{destinationChoiceStructure}; the properties of the situation and of the potential destination are accessed via \code{sit} (\cref{listing:dcm-destination}).
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+destinationChoiceStructure<DestinationChoiceParameters> { sit ->
+    (
+        b_attr +
+            shift_zk_on_logsum_attr * sit.hasCommuterTicket // ...
+    ) * ln(min(max_attractivity, sit.attractivity)) +
+        b_0_1 * (sit.travelDistanceKm in 0.0..1.0) +
+        b_logsum_pt * sit.logsumDestPt // ...
+}.openMultinomialLogit("Example Destination Choice Model")
+    .build(DestinationChoiceParameters())
+\end{minted}
+\caption{Structure of the destination choice (shortened from \code{destination/DestinationChoiceModel.kt})}
+\label{listing:dcm-destination}
+\end{listing}
+
+\subsection{Choice Function}
+\label{sec:dcm-split}
+
+The choice function computes the choice probabilities from the utilities $V_i$ of the alternatives; one alternative is then drawn randomly based on these probabilities.
+In the multinomial logit model (MNL), the probability of alternative $i$ from the set of available alternatives $J$ is:
+\begin{equation}
+    P_i = \frac{\exp(V_i)}{\sum_{j \in J} \exp(V_j)}
+\end{equation}
+In the nested logit model, the alternatives are additionally grouped via the nests with the nest parameters $\lambda$.
+Further choice functions (e.g., cross-nested logit or Poisson regression) are provided by the library \code{discrete-choice}, but are not used in the tutorial.
+
+The choice function is appended to the model structure and given a name; the model is then built with a parameter list:
+\begin{itemize}
+    \item \code{binaryStructure\{...\}.multinomialLogit("NAME").build(...)}
+    \item \code{flatStructure\{...\}.multinomialLogit("NAME").build(...)}
+    \item \code{nestedStructure\{...\}.nestedLogit("NAME").build(...)}
+    \item \code{destinationChoiceStructure\{...\}.openMultinomialLogit("NAME").build(...)}
+\end{itemize}
+With \code{.build(MyParameters())} the default parameters are used, with \code{.build(myScenario)} a scenario parameter list from \cref{sec:dcm-parameters} (e.g., \code{.build(modeChoiceScenario1)}).
+
+Every model file starts with the package and the required imports, in particular \code{import util.*} (model structures and helper functions) and \code{import kotlin.math.*} (mathematical functions).
+
+\subsection{Where to Find What}
+\label{sec:dcm-files}
+
+Each model file (in \code{src/main/kotlin/}) contains the parameter list and the model definition; the characteristics are located in the files from \cref{sec:dcm-utility}:
+\begin{itemize}
+    \item \textbf{Number of cars:} \code{cars/NumberOfCarsModel.kt}\\
+    parameter list \code{NumberOfCarsParameters}, model definition \code{carChoiceModel}
+    \item \textbf{Commuter ticket:} \code{commuterticket/TicketChoiceModel.kt}\\
+    parameter list \code{TicketParameters}, model definition \code{commuterTicketChoiceModel}
+    \item \textbf{Bike sharing:} \code{bikesharing/BikesharingChoiceModel.kt}\\
+    parameter list \code{BikesharingParameters}, model definition \code{bikesharingChoiceModel}
+    \item \textbf{Destination choice:} \code{destination/DestinationChoiceModel.kt}\\
+    parameter list \code{DestinationChoiceParameters}, model definition \code{tutorialDestinationChoiceModelWith}
+    \item \textbf{Mode choice:} \code{mode/ModeChoiceModel.kt}\\
+    parameter list \code{ModeChoiceParameters}, model definition \code{tutorialModeChoiceModel}
+\end{itemize}
+
+The models of the mobility tools (car, commuter ticket, bike sharing) are used in the long-term module in \code{MainLongTerm.kt} in the \code{assign...} blocks (see \cref{ch:rastatt}).
+The order of these blocks can be changed.
+Note that a model can only use the properties that have already been determined at that point: the commuter ticket model, e.g., uses the number of cars of the household and is therefore executed after the car model.
+
+The destination choice model is loaded in the short-term module with the model step \code{loadDestinationChoiceModel(::tutorialDestinationChoiceModelWith)}; the mode choice model is set in the context (\code{RastattContext} in \code{MainShortTerm.kt}) as \code{modeChoiceModel}.
+
+\subsection{Calibration}
+\label{sec:dcm-calibration}
+
+Estimating the parameters is usually not enough, because influences act in the simulation that are not contained in the models.
+Therefore, the results of the model are compared with survey data (e.g., MiD, SrV, MOP) and the parameters are adjusted manually (calibration).
+The Rastatt example roughly matches the MiD data of the corresponding region type.
+
+Parameter changes should be documented in a traceable way, either relative to the default parameters or relative to another scenario or calibration step.
+The scenario parameter lists from \cref{sec:dcm-parameters} are suitable for this, or the change is noted directly at the default value, as in the parameter lists of the tutorial (e.g., \code{val b\_weibl: Double = 0.0756731876254076 + 0.2}).
+
+%==================================================================================================
+\section{Results: Plots and CSV Output}
+\label{sec:fw-results}
+
+\subsection{Plots}
+\label{sec:fw-plots}
+
+The model step \code{addPlot \{\}} creates charts and writes them as PNG files to the results directory (by default to the subfolder \code{plots}, e.g., \code{results/short-term/plots/}).
+A different subfolder can be passed as a parameter, e.g., \code{addPlot("by\_mode") \{ \dots \}}.
+The plots also appear in the HTML report.
+
+Within \code{addPlot}, a plot is described with a DSL in four steps:
+\begin{enumerate}
+    \item \textbf{Select data:} \code{forData \{ \dots \}} defines the records, e.g., \code{personLegs()} (all simulated legs) or \code{households()}.
+    \item \textbf{Group} (optional): \code{groupBy \{ \dots \}} creates a separate line or bar stack per group, e.g., per mode.
+    \item \textbf{Compute values:} \code{count \{ x \}} counts records per x value.
+    Alternatively, a y value is chosen with \code{plot \{ y \}}, \code{plotMeanOf}, \code{plotSumOf}, \code{plotMedianOf}, \code{summarize} (for box plots), etc., and the x axis is defined with \code{over \{ x \}}.
+    \item \textbf{Transform and render:} \code{sortX}, \code{sortGroups}, \code{fillMissingXValues}, \code{normalizeByGroup()} (shares per group), or \code{normalizeByX()} (shares per x value), followed by \code{asHistogram}, \code{asLinePlot}, \code{asBoxPlot}, or \code{asScatterPlot} with name, axis labels, and colors.
+\end{enumerate}
+
+The name (\code{name}) determines the title and the file name of the plot (spaces are replaced by underscores).
+\cref{listing:fw-plots} shows two plots from the tutorial.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+// trips per 5 minutes, one line per mode
+addPlot {
+    forData {
+        personLegs()
+    }.groupBy {
+        it.leg.transportType
+    }.count {
+        it.leg.startTime.roundToMultipleOf(5.minutes)
+    }.sortX {
+        Ordering.Ascending()
+    }.asLinePlot {
+        name = "timeline by mode"
+        xAxisLabel = "time"
+        yAxisLabel = "trip count"
+        coloring = { modeStringColor(it.description) }
+    }
+}
+
+// modal split as a histogram
+addPlot {
+    forData {
+        personLegs()
+    }.count {
+        it.leg.transportType
+    }.normalizeByGroup().asHistogram {
+        name = "modal split"
+        xAxisLabel = "mode"
+    }
+}
+\end{minted}
+\caption{Plots from \code{MainShortTerm.kt}}
+\label{listing:fw-plots}
+\end{listing}
+
+For distributions over distances or similar, values can be divided into classes with \code{asBins} and \code{mapToBins}; an example is the plot ``distance distribution'' in \code{MainShortTerm.kt}.
+With \code{compareTo \{ \dots \}}, two data sets, e.g., simulation results and survey data, can also be compared in one plot; the comparison data is then drawn dashed or outlined.
+Colors are provided in \code{ColorPallets.kt}, e.g., the KIT colors (\code{KIT\_GREEN}, \dots) and \code{modeStringColor} for modes.
+
+\subsection{Custom CSV Output}
+\label{sec:fw-csv-output}
+
+For custom analyses, the tutorial project provides the functions \code{logCsv} and \code{logAsCsv} in \code{util/CsvLogger.kt}.
+They write a sequence of records row by row to a CSV file with a semicolon as delimiter:
+The first line contains the given column names; then the block is executed for each element and produces exactly one row.
+Within the block, values are added with \code{log(\dots)}; \code{log} may be called several times.
+If more values are logged than there are columns, the step stops with an error; missing values are left empty.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+modelStep("write activities") {
+    persons().asSequence()
+        .flatMap { it.schedule.pastActivities() }
+        .logAsCsv(
+            "simulated_activities.csv",
+            "location_x", "location_y", "zone", "purpose", "start_sim_sec", "duration_min"
+        ) {
+            val position = it.location.position
+            log(position.x, position.y, it.location.zoneId.value)
+            log(it.type, it.startTime.secondsSinceStart, it.duration.minutes)
+        }
+}
+\end{minted}
+\caption{Writing simulated activities to a CSV file}
+\label{listing:fw-logcsv}
+\end{listing}
+
+The file name is relative to the working directory; to store the file in the results directory, e.g., \code{"results/short-term/simulated\_activities.csv"} can be given.

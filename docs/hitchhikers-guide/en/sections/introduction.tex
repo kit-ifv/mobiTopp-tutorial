@@ -1,4 +1,34 @@
 \chapter{Introduction}
 \label{ch:introduction}
 
-% TODO translate from ../../de/sections/introduction.tex
+\section{Theoretical Foundations}
+\label{sec:foundations}
+
+\section{mobiTopp at a Glance}
+\label{sec:overview}
+
+
+This guide describes the newly developed \mT framework \code{mobitopp-reengineering} in version 1.2.0, which is implemented in Kotlin and replaces the original (legacy) framework.
+The basic concepts have remained the same; however, the structure and configuration of a model have changed: models are described directly in Kotlin as a sequence of model steps (see \cref{ch:framework}).
+
+\emph{mobiTopp} is a framework for agent-based travel demand modeling and consists of two modules: a long-term module and a short-term module.
+The long-term module generates a synthetic population of agents whose activities and trips are simulated in the short-term module.
+\emph{mobiTopp} synthesizes not only the simulated agents but also their household context and their vehicles, e.g., by applying the IPU method (Iterative Proportional Updating).
+Households and persons are drawn from a survey population, provided e.g.\ by the German Mobility Panel (MOP) [Ecke.2020] or by the survey Mobility in Germany (MiD) [Nobis.2018], and weighted based on the general population distribution.
+Other attributes, such as commuter ticket ownership, can be assigned by applying various choice models at the household or person level.
+
+The attributes assigned to households include the number of household members, the place of residence, and the net income.
+Person attributes include age, sex, educational attainment, employment, driving license, commuter tickets, as well as memberships with mobility service providers and the fixed work or education destination.
+These attributes can be taken into account by the choice models used in the short-term module.
+
+Finally, the long-term module assigns an activity schedule to each agent.
+It can either be drawn from a survey together with the household and its persons, or be generated based on the person attributes [hilgert.2017].
+In the tutorial model, the activity schedules are generated with actiTopp.
+The activity schedule covers the entire simulation period of one week and contains activities from seven main categories: work, business, education, leisure, shopping, service, and home.
+These general activity types can be refined further to obtain a more detailed model.
+In this way, the long-term module models long-term decisions or properties of the agents that remain constant throughout the entire simulated week.
+
+The activities of the agents and their trips in between are simulated in the short-term module of the \emph{mobiTopp} framework.
+Before each activity, a destination and a mode are chosen for the resulting trip.
+Work and education trips are an exception, as their destination has already been determined in the long-term module.
+By simulating the trips and activities of all agents simultaneously, \emph{mobiTopp} can model interactions between agents, such as the availability of a car within a household: as soon as one household member takes a car on a trip, it is no longer available to the other household members.

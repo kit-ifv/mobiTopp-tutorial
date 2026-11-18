@@ -1,4 +1,705 @@
-\chapter{mobiTopp Wiki - Code Plan}
-\label{code-plan}
 
-% TODO translate from ../../de/sections/wiki-codeplan.tex
+
+
+
+\hypertarget{code-plan}{%
+\chapter{mobiTopp Wiki - Code Plan}\label{code-plan}}
+
+This page describes the enumeration types of mobiTopp.
+For each enumeration type, all values of the type are listed with name and
+code.
+The code is used in the
+input/\hyperlink{datenformat-ausgabedaten}{output data}
+to represent the values.
+
+\begin{sloppypar}
+In the new framework (mobitopp-reengineering 1.2.0), the enumeration types are Kotlin \code{enum}s
+that implement \code{Encodable} (properties \code{code} and \code{description}).
+Via their \code{companion object} (\code{CodePlan}, \code{Decodable} or \code{EnumDecodable}),
+values can be read from a code (\code{decode(Int)}) or a name (\code{decode(String)}).
+Modes and activity types are no longer fixed enumerations of the framework but interfaces
+(\code{Mode}, \code{ActivityType}): each model defines its own code plan.
+The tutorial uses \code{TutorialMode} and \code{TutorialActivity} for this (\code{src/\allowbreak{}main/\allowbreak{}kotlin/\allowbreak{}util/}).
+\end{sloppypar}
+
+Whether a file contains the code or the name of a value depends on the file:
+In \code{activity.csv} and \code{household.csv}, for example, activity type and household type are written as codes,
+whereas in \code{person.csv} and \code{car.csv} sex, employment, and car segment are written as names.
+
+\hypertarget{inhaltsverzeichnis-cp}{%
+\section{\texorpdfstring{\protect\hyperlink{inhaltsverzeichnis-cp}{}Table of Contents}{Table of Contents}}\label{inhaltsverzeichnis-cp}}
+
+\begin{multicols}{2}
+\begin{itemize}
+%\tightlist
+\item
+  \protect\hyperlink{inhaltsverzeichnis-cp}{Table of Contents}
+\item
+  \protect\hyperlink{activitytype}{ActivityType}
+\item
+  \protect\hyperlink{areatype}{AreaType (ZoneRegionType)}
+% CHECK: BatteryElectricCar#UsedMode no longer exists in the new framework
+%\item
+%  \protect\hyperlink{batteryelectriccarusedmode}{BatteryElectricCar\#UsedMode}
+\item
+  \protect\hyperlink{carsegment}{CarSegment}
+\item
+  \protect\hyperlink{cartype}{CarType (EngineType)}
+% CHECK: ChargingFacility#Type no longer exists in the new framework
+%\item
+%  \protect\hyperlink{chargingfacilitytype}{ChargingFacility\#Type}
+\item
+  \protect\hyperlink{charginginfluencesdestinationchoice}{ChargingInfluencesDestinationChoice}
+% CHECK: DayOfWeek is no longer a separate code plan (java.time.DayOfWeek is used internally)
+%\item
+%  \protect\hyperlink{dayofweek}{DayOfWeek}
+\item
+  \protect\hyperlink{domcode}{domCode}
+\item
+  \protect\hyperlink{economicalstatus}{EconomicalStatus}
+\item
+  \protect\hyperlink{employment}{Employment}
+% CHECK: ExtendedRangeElectricCar#UsedMode no longer exists in the new framework
+%\item
+%  \protect\hyperlink{extendedrangeelectriccarusedmode}{ExtendedRangeElectricCar\#UsedMode}
+\item
+  \protect\hyperlink{gender}{Gender (Sex)}
+\item
+  \protect\hyperlink{graduation}{Graduation}
+\item
+  \protect\hyperlink{householdtype}{HouseholdType}
+\item
+  \protect\hyperlink{incomeclass}{incomeClass}
+\item
+  \protect\hyperlink{ipu-attribute}{IPU Attributes}
+\item
+  \protect\hyperlink{mode}{Mode}
+% CHECK: RegionalLevel no longer exists in the new framework
+%\item
+%  \protect\hyperlink{regionallevel}{RegionalLevel}
+\item
+  \protect\hyperlink{regiontype}{regionType (RegioStaR)}
+\item
+  \protect\hyperlink{zoneclassification}{ZoneClassification}
+\end{itemize}
+\end{multicols}
+
+
+\newpage
+\hypertarget{activitytype}{%
+\section{\texorpdfstring{\protect\hyperlink{activitytype}{}ActivityType}{ActivityType}}\label{activitytype}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+In the new framework, \code{ActivityType} is an interface.
+The tutorial defines its activity types
+in \code{TutorialActivity} (\code{src/main/kotlin/util/TutorialActivity.kt}):
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+1 & WORK & work\tabularnewline
+2 & BUSINESS & business\tabularnewline
+6 & SERVICE & service\tabularnewline
+7 & HOME & home\tabularnewline
+11 & PRIVATE\_BUSINESS & private business (errands)\tabularnewline
+12 & PRIVATE\_VISIT & private visit\tabularnewline
+31 & EDUCATION\_PRIMARY & education (primary school)\tabularnewline
+32 & EDUCATION\_SECONDARY & education (secondary school)\tabularnewline
+33 & EDUCATION\_TERTIARY & education (university)\tabularnewline
+41 & SHOPPING\_DAILY & shopping (daily needs)\tabularnewline
+42 & SHOPPING\_OTHER & shopping (other needs)\tabularnewline
+51 & LEISURE\_INDOOR & leisure (indoor)\tabularnewline
+52 & LEISURE\_OUTDOOR & leisure (outdoor)\tabularnewline
+-99 & UNDEFINED & undefined\tabularnewline
+\bottomrule
+\end{longtable}
+
+\begin{sloppypar}
+The framework still contains the codes of the old mobiTopp in the deprecated code plan \code{LegacyActivityType}:
+\end{sloppypar}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+1 & WORK &\tabularnewline
+11 & PRIVATE\_BUSINESS &\tabularnewline
+12 & PRIVATE\_VISIT &\tabularnewline
+2 & BUSINESS &\tabularnewline
+21 & BUSINESS\_OUT &\tabularnewline
+22 & BUSINESS\_TO\_WORK &\tabularnewline
+23 & DELIVER\_PARCEL &\tabularnewline
+24 & BUSINESS\_TRAVEL &\tabularnewline
+3 & EDUCATION &\tabularnewline
+31 & EDUCATION\_PRIMARY &\tabularnewline
+32 & EDUCATION\_SECONDARY &\tabularnewline
+33 & EDUCATION\_TERTIARY &\tabularnewline
+34 & EDUCATION\_OCCUP &\tabularnewline
+4 & SHOPPING &\tabularnewline
+41 & SHOPPING\_DAILY &\tabularnewline
+42 & SHOPPING\_OTHER &\tabularnewline
+5 & LEISURE &\tabularnewline
+51 & LEISURE\_INDOOR &\tabularnewline
+52 & LEISURE\_OUTDOOR &\tabularnewline
+53 & LEISURE\_OTHER &\tabularnewline
+54 & LEISURE\_SIGHTSEEING &\tabularnewline
+55 & LEISURE\_TRAVEL &\tabularnewline
+6 & SERVICE &\tabularnewline
+7 & HOME &\tabularnewline
+71 & PICK\_UP\_PARCEL &\tabularnewline
+77 & LEISURE\_WALK &\tabularnewline
+8 & UNDEFINED &\tabularnewline
+9 & OTHERHOME &\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{areatype}{%
+\section{\texorpdfstring{\protect\hyperlink{areatype}{}AreaType}{AreaType}}\label{areatype}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{sloppypar}
+In the new framework, the old area type is called \code{ZoneRegionType}.
+It can be converted into a
+\hyperlink{regiontype}{RegioStaR} type with \code{toRegioStaR17()} (except \code{DEFAULT}).
+For the
+zones, the tutorial uses RegioStaR17 directly.
+\end{sloppypar}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+0 & DEFAULT & unknown (cannot be converted to RegioStaR17)\tabularnewline
+1 & RURAL & corresponds to RegioStaR17 225\tabularnewline
+2 & PROVINCIAL & corresponds to RegioStaR17 223\tabularnewline
+3 & CITYOUTSKIRT & corresponds to RegioStaR17 214\tabularnewline
+4 & METROPOLITAN & corresponds to RegioStaR17 112\tabularnewline
+5 & CONURBATION & corresponds to RegioStaR17 111\tabularnewline
+\bottomrule
+\end{longtable}
+
+% CHECK: BatteryElectricCar#UsedMode no longer exists in the new framework
+%\hypertarget{batteryelectriccarusedmode}{%
+%\section{\texorpdfstring{\protect\hyperlink{batteryelectriccarusedmode}{}BatteryElectricCar\#UsedMode}{BatteryElectricCar\#UsedMode}}\label{batteryelectriccarusedmode}}
+%
+%\hyperlink{inhaltsverzeichnis-cp}{Back to
+%Top}
+%
+%\begin{longtable}[]{@{}lll@{}}
+%\toprule
+%Code & Name & Description\tabularnewline
+%\midrule
+%\endhead
+%BATTERY & BATTERY &\tabularnewline
+%TOWED & TOWED &\tabularnewline
+%\bottomrule
+%\end{longtable}
+
+\hypertarget{carsegment}{%
+\section{\texorpdfstring{\protect\hyperlink{carsegment}{}CarSegment}{CarSegment}}\label{carsegment}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+The name is written to \code{car.csv}.
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+1 & SMALL & small car\tabularnewline
+2 & MIDSIZE & midsize car\tabularnewline
+3 & LARGE & large car\tabularnewline
+\bottomrule
+\end{longtable}
+
+
+\newpage
+\hypertarget{cartype}{%
+\section{\texorpdfstring{\protect\hyperlink{cartype}{}CarType}{CarType}}\label{cartype}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+In the new framework, the car type is called \code{EngineType}.
+The
+text is written to \code{car.csv} (column \code{carType}).
+
+\begin{longtable}[]{@{}llll@{}}
+\toprule
+Code & Name & Text & Description\tabularnewline
+\midrule
+\endhead
+1 & COMBUSTION & conventional & combustion engine\tabularnewline
+2 & ELECTRIC & bev & battery electric vehicle\tabularnewline
+3 & HYBRID & erev & extended-range electric vehicle\tabularnewline
+\bottomrule
+\end{longtable}
+
+% CHECK: ChargingFacility#Type no longer exists in the new framework
+%\hypertarget{chargingfacilitytype}{%
+%\section{\texorpdfstring{\protect\hyperlink{chargingfacilitytype}{}ChargingFacility\#Type}{ChargingFacility\#Type}}\label{chargingfacilitytype}}
+%
+%\hyperlink{inhaltsverzeichnis-cp}{Back to
+%Top}
+%
+%\begin{longtable}[]{@{}lll@{}}
+%\toprule
+%Code & Name & Description\tabularnewline
+%\midrule
+%\endhead
+%PRIVATE & PRIVATE &\tabularnewline
+%SEMIPUBLIC & SEMIPUBLIC &\tabularnewline
+%PUBLIC & PUBLIC &\tabularnewline
+%\bottomrule
+%\end{longtable}
+
+\hypertarget{charginginfluencesdestinationchoice}{%
+\section{\texorpdfstring{\protect\hyperlink{charginginfluencesdestinationchoice}{}ChargingInfluencesDestinationChoice}{ChargingInfluencesDestinationChoice}}\label{charginginfluencesdestinationchoice}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+Called \code{ChargingInfluence} in the new framework.
+The name is written to \code{person.csv} (column
+\code{charging\allowbreak{}Influences\allowbreak{}Destination\allowbreak{}Choice}).
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+0 & ALWAYS & charging always influences destination choice\tabularnewline
+1 & ONLY\_WHEN\_BATTERY\_LOW & only when the battery level is low\tabularnewline
+2 & NEVER & never\tabularnewline
+\bottomrule
+\end{longtable}
+
+
+% CHECK: DayOfWeek is no longer a separate code plan (java.time.DayOfWeek is used internally, e.g. for matrix days)
+%\newpage
+%\hypertarget{dayofweek}{%
+%\section{\texorpdfstring{\protect\hyperlink{dayofweek}{}DayOfWeek}{DayOfWeek}}\label{dayofweek}}
+%
+%\hyperlink{inhaltsverzeichnis-cp}{Back to
+%Top}
+%
+%\begin{longtable}[]{@{}lll@{}}
+%\toprule
+%Code & Name & Description\tabularnewline
+%\midrule
+%\endhead
+%0 & MONDAY &\tabularnewline
+%1 & TUESDAY &\tabularnewline
+%2 & WEDNESDAY &\tabularnewline
+%3 & THURSDAY &\tabularnewline
+%4 & FRIDAY &\tabularnewline
+%5 & SATURDAY &\tabularnewline
+%6 & SUNDAY &\tabularnewline
+%\bottomrule
+%\end{longtable}
+
+\newpage
+\hypertarget{domcode}{%
+\section{\texorpdfstring{\protect\hyperlink{domcode}{}domCode}{domCode}}\label{domcode}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+In the new framework, \code{domCode} is only an integer household attribute without its own code plan.
+The tutorial writes $-1$ (not set) for all households to \code{household.csv}.
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Size of household & Number of cars\tabularnewline
+\midrule
+\endhead
+-1 & \multicolumn{2}{l}{not set}\tabularnewline
+1 & 1 & 0\tabularnewline
+2 & 1 & 1\tabularnewline
+3 & 1 & \textgreater=2\tabularnewline
+4 & 2 & 0\tabularnewline
+5 & 2 & 1\tabularnewline
+6 & 2 & \textgreater=2\tabularnewline
+7 & 3 & 0\tabularnewline
+8 & 3 & 1\tabularnewline
+9 & 3 & \textgreater=2\tabularnewline
+10 & \textgreater=4 & 0\tabularnewline
+11 & \textgreater=4 & 1\tabularnewline
+12 & \textgreater=4 & \textgreater=2\tabularnewline
+\bottomrule
+\end{longtable}
+
+
+\hypertarget{economicalstatus}{%
+\section{\texorpdfstring{\protect\hyperlink{economicalstatus}{}EconomicalStatus}{EconomicalStatus}}\label{economicalstatus}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+Called \code{EconomicStatus} in the new framework.
+The code is written to \code{household.csv} (column \code{economicalStatus}).
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+1 & VERY\_LOW & very low\tabularnewline
+2 & LOW & low\tabularnewline
+3 & MIDDLE & middle\tabularnewline
+4 & HIGH & high\tabularnewline
+5 & VERY\_HIGH & very high\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{employment}{%
+\section{\texorpdfstring{\protect\hyperlink{employment}{}Employment}{Employment}}\label{employment}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+The name is written to \code{person.csv} (column \code{employment}).
+The codes 4, 40, 41, and 42 count as pupils/students (\code{isStudent()}).
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+-1 & UNKNOWN & unknown\tabularnewline
+1 & FULLTIME & full-time employed\tabularnewline
+2 & PARTTIME & part-time employed\tabularnewline
+22 & MARGINAL & marginally employed\tabularnewline
+3 & UNEMPLOYED & unemployed\tabularnewline
+4 & STUDENT & pupil/student\tabularnewline
+40 & STUDENT\_PRIMARY & primary school pupil\tabularnewline
+41 & STUDENT\_SECONDARY & secondary school pupil\tabularnewline
+42 & STUDENT\_TERTIARY & university student\tabularnewline
+5 & EDUCATION & apprentice (vocational training)\tabularnewline
+6 & HOMEKEEPER & homemaker\tabularnewline
+7 & RETIRED & retired\tabularnewline
+8 & INFANT & infant\tabularnewline
+9 & NONE & not specified\tabularnewline
+\bottomrule
+\end{longtable}
+
+
+
+% CHECK: ExtendedRangeElectricCar#UsedMode no longer exists in the new framework
+%\newpage
+%\hypertarget{extendedrangeelectriccarusedmode}{%
+%\section{\texorpdfstring{\protect\hyperlink{extendedrangeelectriccarusedmode}{}ExtendedRangeElectricCar\#UsedMode}{ExtendedRangeElectricCar\#UsedMode}}\label{extendedrangeelectriccarusedmode}}
+%
+%\hyperlink{inhaltsverzeichnis-cp}{Back to
+%Top}
+%
+%\begin{longtable}[]{@{}lll@{}}
+%\toprule
+%Code & Name & Description\tabularnewline
+%\midrule
+%\endhead
+%ALLELECTRIC & ALLELECTRIC &\tabularnewline
+%FULLPOWER & FULLPOWER &\tabularnewline
+%DEGRADED & DEGRADED &\tabularnewline
+%\bottomrule
+%\end{longtable}
+
+\newpage
+\hypertarget{gender}{%
+\section{\texorpdfstring{\protect\hyperlink{gender}{}Gender}{Gender}}\label{gender}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+Called \code{Sex} in the new framework.
+The name is written to \code{person.csv} (column \code{gender}).
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+1 & MALE & male\tabularnewline
+2 & FEMALE & female\tabularnewline
+9 & UNKNOWN & unknown\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{graduation}{%
+\section{\texorpdfstring{\protect\hyperlink{graduation}{}Graduation}{Graduation}}\label{graduation}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+The graduation (educational attainment) exists in the framework but is not used by the tutorial.
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+-1 & UNDEFINED & undefined\tabularnewline
+0 & OTHER & other degree\tabularnewline
+1 & NOT\_HIGH\_SCHOOL & no high school diploma\tabularnewline
+2 & HIGH\_SCHOOL\_GRADUATE & high school diploma\tabularnewline
+3 & SOME\_COLLEGE\_CREDIT\_NO\_DEGREE & some college, no degree\tabularnewline
+4 & ASSOCIATE\_TECHNICAL\_SCHOOL\_DEGREE & associate or technical school degree\tabularnewline
+5 & BACHELOR\_DEGREE & bachelor's degree\tabularnewline
+6 & MASTER\_DEGREE & master's degree\tabularnewline
+\bottomrule
+\end{longtable}
+
+
+\newpage
+\hypertarget{householdtype}{%
+\section{\texorpdfstring{\protect\hyperlink{householdtype}{}HouseholdType}{HouseholdType}}\label{householdtype}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+The code is written to \code{household.csv} (column \code{type}).
+Unknown codes are read as
+\code{UNDEFINED}.
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+1 & SINGLE\_HH\_WITH\_CHILDREN & single parent with child(ren)\tabularnewline
+2 & SINGLE\_HH & single-person household\tabularnewline
+3 & COUPLE\_WITH\_CHILDREN & couple with child(ren)\tabularnewline
+4 & COUPLE\_WITHOUT\_CHILDREN & couple without children\tabularnewline
+5 & OTHER\_MULTI\_PERSON\_HH & other multi-person household\tabularnewline
+-1 & UNDEFINED & undefined\tabularnewline
+\bottomrule
+\end{longtable}
+
+% CHECK: old household types of the legacy framework, replaced in the new framework
+%\begin{longtable}[]{@{}lll@{}}
+%\toprule
+%Code & Name & Description\tabularnewline
+%\midrule
+%\endhead
+%& SINGLE &\tabularnewline
+%& COUPLE &\tabularnewline
+%& KIDS0TO7 &\tabularnewline
+%& KIDS8TO12 &\tabularnewline
+%& KIDS13PLUS &\tabularnewline
+%& MULTIADULT &\tabularnewline
+%\bottomrule
+%\end{longtable}
+
+\hypertarget{incomeclass}{%
+\section{\texorpdfstring{\protect\hyperlink{incomeclass}{}incomeClass}{incomeClass}}\label{incomeclass}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\code{incomeClass} is an integer household attribute without its own code plan in the framework.
+The classes come from the survey data of the respective model.
+
+\hypertarget{ipu-attribute}{%
+\section{\texorpdfstring{\protect\hyperlink{ipu-attribute}{}IPU Attributes}{IPU Attributes}}\label{ipu-attribute}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{sloppypar}
+In the new framework, the synthesis is controlled by rules (\code{RuleProvider}).
+The tutorial reads the
+synthesis targets per zone from \code{SynthesisZoneTargets.csv}; the column names encode the attribute
+(\code{longterm/\allowbreak{}rules/\allowbreak{}RastattSynthesisZoneTargets.kt}, \code{longterm/\allowbreak{}rules/\allowbreak{}RuleInput.kt}):
+\end{sloppypar}
+
+\begin{longtable}[]{@{}llp{6.5cm}@{}}
+\toprule
+Column & Rule & Description\tabularnewline
+\midrule
+\endhead
+household\_size:\textless n\textgreater & HouseholdSizeFactory & households of size n, the largest class counts as \textgreater= n\tabularnewline
+household\_type:\textless code\textgreater & HouseholdTypeFactory & households with \hyperlink{householdtype}{HouseholdType} code\tabularnewline
+age\_f:\textless from\textgreater-\textless to\textgreater & PersonAgeSexFactory & women in the age range (e.g. \code{age\_f:75-} open-ended)\tabularnewline
+age\_m:\textless from\textgreater-\textless to\textgreater & PersonAgeSexFactory & men in the age range\tabularnewline
+-- & RastattEconomicStatusFactory & fixed shares per \hyperlink{economicalstatus}{EconomicStatus} (for all zones)\tabularnewline
+\bottomrule
+\end{longtable}
+
+% CHECK: IPU attributes of the legacy framework, replaced by rules in the new framework
+%\begin{longtable}[]{@{}lll@{}}
+%\toprule
+%Code & Name & Description\tabularnewline
+%\midrule
+%\endhead
+%dom\_code & domCode &\tabularnewline
+%household\_size & householdSize &\tabularnewline
+%household\_type & householdType &\tabularnewline
+%income & income &\tabularnewline
+%age\_f & femaleAge &\tabularnewline
+%age\_m & maleAge &\tabularnewline
+%job & employment &\tabularnewline
+%distance & distance &\tabularnewline
+%number\_of\_cars & numberOfCars &\tabularnewline
+%\bottomrule
+%\end{longtable}
+
+
+\newpage
+\hypertarget{mode}{%
+\section{\texorpdfstring{\protect\hyperlink{mode}{}Mode}{Mode}}\label{mode}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+In the new framework, \code{Mode} is an interface.
+The tutorial defines its modes in
+\code{TutorialMode} (\code{src/main/kotlin/util/TutorialMode.kt}).
+For modes with vehicle take-along
+(\code{requiresVehicleTakeAlong}), the vehicle has to be taken along until the agent returns home.
+For trips without a chosen mode, the framework uses \code{MODEUNKOWN}.
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+0 & BIKE & bike (vehicle take-along)\tabularnewline
+1 & CAR & car driver (vehicle take-along)\tabularnewline
+2 & PASSENGER & car passenger\tabularnewline
+3 & PEDESTRIAN & pedestrian\tabularnewline
+4 & PUBLICTRANSPORT & public transport\tabularnewline
+17 & BIKESHARING & bike sharing\tabularnewline
+\bottomrule
+\end{longtable}
+
+The codes of the old mobiTopp are still contained in the framework as the code plan \code{LegacyMode}:
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+-2 & UNDEFINED &\tabularnewline
+-1 & UNKNOWN &\tabularnewline
+0 & BIKE & vehicle take-along\tabularnewline
+1 & CAR & vehicle take-along\tabularnewline
+2 & PASSENGER &\tabularnewline
+3 & PEDESTRIAN &\tabularnewline
+4 & PUBLICTRANSPORT &\tabularnewline
+5 & TRUCK & vehicle take-along\tabularnewline
+6 & PARK\_AND\_RIDE &\tabularnewline
+7 & TAXI &\tabularnewline
+11 & CARSHARING\_STATION & vehicle take-along\tabularnewline
+12 & CARSHARING\_FREE &\tabularnewline
+15 & E\_SCOOTER &\tabularnewline
+16 & PEDELEC & vehicle take-along\tabularnewline
+17 & BIKESHARING &\tabularnewline
+21 & RIDE\_POOLING &\tabularnewline
+22 & RIDE\_HAILING &\tabularnewline
+23 & PREMIUM\_RIDE\_HAILING &\tabularnewline
+\bottomrule
+\end{longtable}
+
+% CHECK: RegionalLevel no longer exists in the new framework
+%\hypertarget{regionallevel}{%
+%\section{\texorpdfstring{\protect\hyperlink{regionallevel}{}RegionalLevel}{RegionalLevel}}\label{regionallevel}}
+%
+%\hyperlink{inhaltsverzeichnis-cp}{Back to
+%Top}
+%
+%\begin{longtable}[]{@{}lll@{}}
+%\toprule
+%Code & Name & Description\tabularnewline
+%\midrule
+%\endhead
+%zone & zone &\tabularnewline
+%district & district &\tabularnewline
+%community & community &\tabularnewline
+%county & county &\tabularnewline
+%\bottomrule
+%\end{longtable}
+
+\newpage
+\hypertarget{regiontype}{%
+\section{\texorpdfstring{\protect\hyperlink{regiontype}{}regionType}{regionType}}\label{regiontype}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+For region types, the new framework uses the regional statistical spatial typology (RegioStaR) of the German Federal Ministry for Digital and Transport (BMDV).
+The variants (RegioStaR2, 4, 7, 17, 17Plus, Gem5, Gem7) can be converted into each other with \code{toRegioStaR...()}.
+The tutorial reads the region type of the zones as RegioStaR17 and stores the
+corresponding RegioStaR7 type for households.
+
+RegioStaR17:
+
+\begin{longtable}[]{@{}llp{7cm}@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+111 & METROPOLE & metropolis\tabularnewline
+112 & LARGE\_CITY\_METRO & large city in a metropolitan city region\tabularnewline
+113 & MEDIUM\_CITY\_METRO & medium-sized city in a metropolitan city region\tabularnewline
+114 & URBAN\_AREA\_METRO & urban area in a metropolitan city region\tabularnewline
+115 & SMALL\_RURAL\_AREA\_METRO & small-town, village area in a metropolitan city region\tabularnewline
+121 & REGIOPOLE & regiopolis\tabularnewline
+123 & MEDIUM\_CITY\_REGIOPOLITAN & medium-sized city in a regiopolitan city region\tabularnewline
+124 & URBAN\_AREA\_REGIOPOLITAN & urban area in a regiopolitan city region\tabularnewline
+125 & SMALL\_RURAL\_AREA\_REGIOPOLITAN & small-town, village area in a regiopolitan city region\tabularnewline
+211 & CENTRAL\_CITY\_RURAL\_NEAR\_URBAN & central city in a rural region close to a city region\tabularnewline
+213 & MEDIUM\_CITY\_RURAL\_NEAR\_URBAN & medium-sized city in a rural region close to a city region\tabularnewline
+214 & URBAN\_AREA\_RURAL\_NEAR\_URBAN & urban area in a rural region close to a city region\tabularnewline
+215 & SMALL\_RURAL\_AREA\_NEAR\_URBAN & small-town, village area in a rural region close to a city region\tabularnewline
+221 & CENTRAL\_CITY\_RURAL\_PERIPHERAL & central city in a peripheral rural region\tabularnewline
+223 & MEDIUM\_CITY\_RURAL\_PERIPHERAL & medium-sized city in a peripheral rural region\tabularnewline
+224 & URBAN\_AREA\_RURAL\_PERIPHERAL & urban area in a peripheral rural region\tabularnewline
+225 & SMALL\_RURAL\_AREA\_PERIPHERAL & small-town, village area in a peripheral rural region\tabularnewline
+\bottomrule
+\end{longtable}
+
+RegioStaR7:
+
+\begin{longtable}[]{@{}llp{5.5cm}@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+71 & METROPOLITAN & metropolises\tabularnewline
+72 & REGIOPOLIS\_AND\_LARGECITIES & regiopolises and large cities\tabularnewline
+73 & MEDIUM\_CITIES\_URBAN\_AREA\_OF\_A\_CITY\_REGION & medium-sized cities, urban area of a city region\tabularnewline
+74 & SMALL\_TOWN\_RURAL\_AREA\_OF\_A\_CITY\_REGION & small-town, village area of a city region\tabularnewline
+75 & CENTRAL\_CITIES\_IN\_RURAL\_REGIONS & central cities in a rural region\tabularnewline
+76 & MEDIUM\_CITIES\_URBAN\_AREA & medium-sized cities, urban area\tabularnewline
+77 & SMALL\_TOWN\_RURAL\_AREAS\_IN\_RURAL\_REGIONS & small-town, village area in a rural region\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{zoneclassification}{%
+\section{\texorpdfstring{\protect\hyperlink{zoneclassification}{}ZoneClassification}{ZoneClassification}}\label{zoneclassification}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+Location of a zone relative to the study area.
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Description\tabularnewline
+\midrule
+\endhead
+0 & STUDY\_AREA & study area\tabularnewline
+1 & EXTENDED\_STUDY\_AREA & extended study area\tabularnewline
+2 & OUTLYING\_AREA & outlying area\tabularnewline
+\bottomrule
+\end{longtable}
