@@ -1,0 +1,373 @@
+\chapter{Das Rastatt-Beispiel - En D\'{e}tail}
+
+Diese Kapitel beschreibt die angewendeten Modellschritte aus dem regiomove Projekt.
+Diese wurden für eine alte Version von mobiTopp erstellt.
+Die neue Version unterstützt die selbe Funktionalität, allerdings
+
+\section{Projektstruktur}
+
+\vspace{1em}
+\dirtree{%
+.0 mobitopp-rastatt.
+.1 config \dotfill \# Konfigurationsdateien.
+.2 choice-models \dotfill \# gen Dateien für Wahlmodelle.
+.2 rastatt \dotfill \# YAML Konfigurationsdateien.
+.2 shared.
+.3 parameters \dotfill \# Parameterdateien für Modelle.
+.1 data \dotfill \# Eingabedaten.
+.2 rastatt.
+.3 demography \dotfill \# Demographische Randbedingungen.
+.3 matrices \dotfill \# Reisezeit- und Kostenmatrizen.
+.3 population \dotfill \# Bevölkerungspool.
+.3 zoneproperties \dotfill \# Zelleneigenschaften + Angebot.
+.1 libs \dotfill \# Benötigte Java-Bibliotheken.
+.1 output \dotfill \# Ergebnis-Ordner.
+.2 demand-data \dotfill \# Erzeugte Bevölkerung.
+.2 results.
+.3 population-synthesis \dotfill \# Aggregierte Kenngrößen.
+.3 simulation \dotfill \# Simulierte Wege.
+.2 zone-repository \dotfill \# Verwendete Zellen.
+.1 run \dotfill \# Bat und Shell Start-Skripte.
+.1 src \dotfill \# Quellcode.
+.2 main \dotfill \# Anwendung.
+.2 test \dotfill \# Tests.
+}
+\vspace{1em}
+
+\section{Langzeitmodul - Die Rastatt Bevölkerung}
+
+
+\subsection{IPU}
+Im Langzeitmodul wird eine synthetische Bevölkerung erzeugt. Dazu wird der sog. IPU Algorithmus (Iterative Proportional Updating) verwendet. Grundlage der Synthese sind demographische Randsummen (z.B. die Verteilung der Haushaltsgrößen je Verkehrszelle). Der IPU Algorithmus zieht in einem iterativen Prozess Haushalte und Personen für jede Zelle aus einem Bevölkerungspool und versucht dabei die demographischen Randsummen einzuhalten / zu treffen. Durch das Iterieren wird die Abweichung von den Randsummen minimiert. Die Iteration wird abgebrochen sobald ein Schwellwert (maxGoodnessDelta) unterschritten wird. Alternativ kann eine maximale Anzahl an Iterationen (maxIterations) in der Konfigurationsdatei angegeben werden, um die Laufzeit zu beschränken.
+
+Der Bevölkerungspool, aus dem die Personen und Haushalte gezogen werden stammen aus einer Befragung wie dem \emph{Deutschen Mobilitätspanel} oder der \emph{Mobilität in Deutschland}. Dadurch besitzen die erzeugten Personen und Haushalte Attribute einer realen befragten Person (bzw. Haushalt). 
+
+Die im Beispiel Modell verwendeten Randsummen sind die Folgenden:
+Verteilung der Haushaltsgröße (zwischen 1 und 5), Altersverteilung der weiblichen Personen und Altersverteilung der männlichen Personen (jeweils mit den Altersgruppen 0-5, 6-9, 10-14, 15-17, 18-24, 25-29, 30-44, 45-59, 60-64, 65-74, 75+). Alle drei Verteilungen sind auf Gemeindeebene angegeben. Da IPU Haushalte und Personen je Verkehrszelle generiert, muss außerdem ein Zuordnung von Gemeinde-Zellen zu Verkehrszellen angegeben werden.
+
+\cref{listing:ipuconfig} zeigt die Konfiguration der Randsummen, der IPU-Abbruchkriterien, des Bevölkerungspools sowie der Gemeinde-Verkehrszellen-Zuordnung.
+
+\begin{listing}[ht]
+\begin{minted}{yaml}
+demandRegionMapping:
+  community:zone: data/rastatt/community-to-zone
+                               _rastatt_bsp_modell.csv  
+demographyData:
+  age_f: data/rastatt/demography/Demography.csv
+  age_m: data/rastatt/demography/Demography.csv
+  household_size: data/rastatt/demography/Demography.csv
+  
+maxIterations: 100
+maxGoodnessDelta: 1e-5
+panelData: data/rastatt/population/population.csv
+\end{minted}
+\caption{IPU Konfiguration in long-term-module.yaml (OUTDATED!)}
+\label{listing:ipuconfig}
+\end{listing}
+
+\subsection{Haushaltseigenschaften}
+Im Anschluss an das IPU werden einige Personen- und Haushaltseigenschaften durch weitere Modelle bestimmt, z.B. wenn eine Eigenschaft in den Befragungsdaten (bzw. dem Bevölkerungspool) nicht vorhanden ist oder durch ein spezifische Modell überschrieben werden sollen.
+
+\subsubsection{Haushaltskoordinate}
+Zum einen muss jedem Haushalt noch eine Koordinate, sowie eine Position an einer Straße zugewiesen werden. Dazu wird im Beispiel Modell eine zufällige Straße in der Heimatszelle (gewichtet nach Länge) gezogen. Auf dieser Straße wird eine zufällige Position gewählt, sowie eine zufällige laterale Distanz (zwischen 0 und 1 * Länge der Straße?) von der Straße.
+
+\subsubsection{Privates Laden}
+Des Weiteren, gibt es Haushalte, die einen privaten Ladepunkt für E-Fahrzeuge besitzen. Die Verfügbarkeit eines privaten Ladepunkts wird pro Haushalt wahrscheinlichkeitsbasiert gewählt. Für jede Verkehrszelle kann eine entsprechende Wahrscheinlichkeit angegeben werden. (Aktuell wird diese Komponente nicht verwendet)
+
+\subsubsection{Ökonomischer Status}
+Der ökonomische Status der Haushalte wird mit dem OECD 2017 Modell bestimmt: basierend auf der Anzahl Erwachsenen und Kinder im Haushalt wird der ökonomische Status aus einer Verteilung gezogen.
+
+\subsubsection{Gebiet zur Haushaltsgenerierung}
+IPU generiert Haushalte nur für das Untersuchungsgebiet (zone classification = studyArea), es sei denn, der Konfigurationsparameter generateExtendedArea wird auf \code{true} gesetzt (siehe \cref{listing:zonefilter}).
+In dem Fall werden auch im erweiterten Untersuchungsgebiet (zone classification = extendedStudyArea) Haushalte generiert (sofern ihr Aktivitätsradius größer als ihre Distanz zum Untersuchungsgebiet ist).
+
+\begin{listing}[ht]
+\begin{minted}{yaml}
+experimental:
+  generateExtendedArea: true
+\end{minted}
+\caption{Zonenfilter für IPU (OUTDATED!)}
+\label{listing:zonefilter}
+\end{listing}
+
+
+
+\subsection{Abschließende Modellschritte}
+Wie oben beschrieben werden Haushalte und Personen mit Attributen aus dem Bevölkerungspool erzeugt. Einige weitere der Haushalts- und Personenattribute werden anschließend anhand von den folgenden Modelle (in dieser Reihenfolge) bestimmt:
+
+\subsubsection{Aktivitätenpläne}
+Jede Person erhält einen Aktivitätenplan der anschließend im Kurzzeitmodul simuliert wird. Dazu wird die \mT Erweiterung \emph{actiTopp} verwendet. Die Modellparameter werden in der Konfigurationsdatei referenziert, wie in \cref{listing:actitoppconfig} dargestellt wird.
+
+Details zum ActiTopp Modell werden in \cref{TODO}TODO beschrieben.
+
+\begin{listing}[ht]
+\begin{minted}{yaml}
+experimental:
+  actiToppPath: config/shared/parameters/actitopp_purposes
+\end{minted}
+\caption{Konfiguration des ActiTopp Ordners (OUTDATED!)}
+\label{listing:actitoppconfig}
+\end{listing}
+
+
+\subsubsection{Arbeitsziele}
+Jede Person die Arbeitet (min. einen Arbeitsaktivität im Aktivitätenplan) bekommt ein festes Arbeitsziel zugewiese, welches sich über den Zeitraum der simulieretn Woche nicht ändert. Dazu wird im Beispiel Modell eine Pendler-Matrix auf Gemeindeebene verwendet. Außerdem kann eine maximale Dauer und Distanz für Pendelwege angegeben werden.
+
+
+\begin{listing}[ht]
+\begin{minted}{yaml}
+experimental:
+  communityCommuters: data/rastatt/community-to-community
+                                   -commuters_rastatt_bsp
+                                   _modell.csv
+  maxCommutingTime: 120
+  workPoleDistanceRange: 4
+\end{minted}
+\caption{Konfiguration der Arbeitsziele (OUTDATED!)}
+\label{listing:pendlerconfig}
+\end{listing}
+
+
+\subsubsection{Bildungsziele}
+
+Analog zu den Arbeitszielen, werden auch für Schüler und Studenten feste Bildungsziele gewählt, die sich über den Verlauf der simulierten Woche nicht ändern. Im Rasattt Beispiel werden zwei unterschiedliche Modelle angewendet. Ein deterministisches, distanzbasiertes Modell für Grundschüler (EDUCATION\tus PRIMARY) und ein stochastisches Logit Modell für alle anderen Bildungsarten (weiterführende Schule, Studium, Berufsschule).
+
+Für Grundschüler wird diejenige Verkehrszelle als Bildungsziel gewählt, die eine Attraktivität (für Grundschule) > 0 besitzt und die geringste Distanz zur Heimatzelle aufweist.
+
+Für alle anderen Bildungsarten wird zunächst die angegebene Distanz $d_p$ aus den Befragungs/Panel-Daten bestimmt. Zusätzlich kann in der Konfiguration eine Abweichung (educationPoleDistanceRange) angegeben werden. Mit der Distanz $d_p$ und der Abweichung $r$ wird ein Kreisring definiert, mit dem potentielle Ziele aus den Verkehrszellen heraus gefiltert werden können (siehe \cref{fig:poledistfilter}).
+
+\begin{figure}
+    \centering
+    \begin{tikzpicture}[x=.3cm, y=.3cm, thick]
+      %\draw[help lines] (-10,-10) grid[step=3mm] (10,10);
+      
+      \path[draw, color=lightgray!30] (-7,10) -- (-3,3) -- (-4,1) -- (-3,0) -- (1,4) -- (1,9) -- (-3,10);
+      \path[draw, color=lightgray!30] (1,9) -- (3,10);
+      \path[draw, color=lightgray!30] (3,2) -- (6,5) -- (10,7);
+      \path[draw, color=lightgray!30] (1,-2) -- (4,-3) -- (7,-2) -- (6,1) -- (4,3);
+      \path[draw, color=lightgray!30] (7,-2) -- (8,-5) -- (10, -6);
+      \path[draw, color=lightgray!30] (6.5,-0.5) -- (10,-1);
+      \path[draw, color=lightgray!30] (-1,-3) -- (-4,-9) -- (-5,-10);
+      \path[draw, color=lightgray!30] (4,-3) -- (6,-8) -- (5,-10);
+      \path[draw, color=lightgray!30] (6,-8) -- (8,-5);
+      \path[draw, color=lightgray!30] (-4,-9) -- (-2,-10);
+      \path[draw, color=lightgray!30] (-4,1) -- (-7,-1) -- (-9,-5) -- (-5,-10);
+      \path[draw, color=lightgray!30] (-9,-5) -- (-10,-5);
+      \path[draw, color=lightgray!30] (-8,-3) -- (-10,3);
+      \path[draw, color=lightgray!30] (-5.8,8) -- (-10,3);
+      \path[draw, color=gray!30] (-3,0) -- (1,4) -- (3,2) -- (1,-2) -- (-1,-3) -- (-3,0);
+      \draw (0,0) node[color=gray!30] {X};
+      \draw (-7,3) node[color=red!30] {X};
+      \draw (4,-1) node[color=lightgray!30] {X};
+      \draw (1,-8) node[color=red!30] {X};
+      \draw (-5,-3) node[color=lightgray!30] {X};
+      \draw (6,-5) node[color=red!30] {X};
+      \draw (9,-9) node[color=lightgray!30] {X};
+      \draw (9,-3) node[color=lightgray!30] {X};
+      \draw (8,4) node[color=red!30] {X};
+      \draw (-9,-9) node[color=lightgray!30] {X};
+      \draw (-9,8) node[color=lightgray!30] {X};
+      \draw (-2,6) node[color=lightgray!30] {X};
+      \draw (6,9) node[color=lightgray!30] {X};
+      
+      
+      \draw[->] (-10,0) -- (10,0) node[right] {x};
+      \draw[->] (0,-10) -- (0,10) node[above] {y};
+      \draw[dashed] (0,0) -- (5.7,-5.7) node[midway, below] {$d_p$} ;
+      \draw[color=red] (4.9,4.9) -- (6.4,6.4) node[above right] {$2 \cdot r$} ;
+      
+      \draw (0,0) node[above left] {$home$};
+      %\draw (0.5,8) -- (-0.5,8) node[left] {$d$};
+      %\draw (0.5,-8) -- (-0.5,-8) node[left] {$-d$};
+      %\draw (-8,0.5) -- (-8,-0.5) node[below] {$-d$};
+      %\draw (8,0.5) -- (8,-0.5) node[below] {$d$};
+      \draw[dashed] (0,0) circle[radius=8];
+      \draw (0,0) circle[radius=7];
+      \draw (0,0) circle[radius=9];
+    \end{tikzpicture}
+    \caption{Distanz filter für potentielle Bildungsziele}
+    \label{fig:poledistfilter}
+\end{figure}
+
+ Alle Zellen, mit Distanz $d \in [d_p - r, d_p + r]$ und mindestens einer Bildungsstätte für die gesuchte Bildungsart enthalten, sind potentielle Ziele, von denen zufällig, gewichtet nach Attraktivität, eine ausgewählt wird. Falls keine Zelle in dem gegebenen Distanzintervall zu finden ist, werden alle Zellen mit mit Bildungsstätten berücksichtigt. Die Attraktivität der Zelle berechnet sich wie folgt:
+
+\begin{equation}
+    \frac{log(attractivity_{destination})}{b\tus distance * distance^{ a\tus distance}}
+\end{equation}
+
+In der Konfigurationsdatei können neben der Standard Distanz-Abweichung (educationPoleDistanceRange) auch spezifische Distanz-Abweichungen pro Bildungsart angegeben werden (siehe \cref{listing:bildungsziele}): 
+
+\emph{educationPoleDistanceRange\tus EDUCATION\tus SECONDARY} und \emph{educationPoleDistanceRange\tus EDUCATION\tus TERTIARY}. 
+Dabei umfasst erstere hier die Bildungsarten weiterführende Schule und Berufsschule.
+
+\begin{listing}[ht]
+\begin{minted}{yaml}
+experimental:
+  educationDestinationChoiceParameters: 
+                        config/shared/parameters/
+                        EducationDestinationParameters.txt
+  educationPoleDistanceRange: 4 #default abweichung
+  educationPoleDistanceRange_EDUCATION_SECONDARY: 5 #optional
+  educationPoleDistanceRange_EDUCATION_TERTIARY: 3 #optional
+\end{minted}
+\caption{Konfiguration der Bildungsziele (OUTDATED!)}
+\label{listing:bildungsziele}
+\end{listing}
+
+
+\subsubsection{Fahrzeugbesitz}
+
+Für Haushalte muss der Fahrzeugbesitz bestimmt werden. Das setzt sich aus drei Komponenten zusammen.
+Zunächst muss die Anzahl an Fahrzeugen bestimmt werde. Anschließend können für jedes Fahrzeug das Fahrzeugsegment und die Antriebsart festgelegt werden.
+
+Die Anzahl der Fahrzeuge wird basierend auf den RegionType der Heimatzelle bestimmt. Je nach RegionType wird eines von vier Modelle verwendet: town, smalltown, urbanArea und ruralArea, deren Parameter jeweils in der Konfigurationsdatei angegeben werden (siehe \cref{listing:vehownership}).
+Die Modelle urban, rural und smalltown unterscheiden sich lediglich durch die parametrisierung. Sie verwenden ein Nested Logit Modell mit statischem Grundnutzen (asc\tus 0 .. asc\tus 4; alternative specific constant) der für jeden Haushalt gleich bleibt. (Definition der Nutzenfunktion siehe: \textit{src/main/java/edu/kit/ifv/mobitopp/{ }populationsynthesis/carownership/NestedLogit.java})
+
+Das town Modell hingegen verwendet einen stochastischen Grundnutzen (während der Rest des Nested Logit Struktur gleich bleibt). Der Stochastische Grundnutzen asc\tus i setzt sich zusammen aus einem Konstante asc\tus i\tus mu und einen Faktoe asc\tus i\tus sig, welcher mit einem zufälligen, gaussverteilten Wert multipliziert wird:
+
+\begin{equation}
+    asc^i = asc^{i}_{\mu} + asc^{i}_{\sigma} * gauss
+\end{equation}
+
+Das Nested Logit Modell, welches allen vier Modellen zugrunde liegt besitzt folgende Struktur:
+\vspace{1em}
+\dirtree{%
+.1 Kein Fahrzeug.
+.1 Mindestens ein Fahrzeug.
+.2 Ein Fahrzeug.
+.2 Zwei oder mehr Fahrzeuge.
+.3 Zwei Fahrzeuge.
+.3 Drei Fahrzeuge.
+.3 Vier Fahrzeuge.
+}
+\vspace{1em}
+Nach dem die Anzahl Fahrzeuge für einen Haushalt bestimmt wurden, werden je Fahrzeug die Antriebsart und das Fahrzeugsegment bestimmt. Das Segment (Klein-, Mittel-, Großwagen) sowie die Antriebsart (Verbrenner, E-Fahrzeug, Hybrid) werden jeweils mit einem Logit Modell bestimmt. Die Logit Parameter können in der Konfigurationsdatei unter \textit{sement} bzw. \textit{engine} referenziert werden (siehe \cref{listing:vehownership}).
+
+\begin{listing}[!ht]
+\begin{minted}{yaml}
+carOwnership:
+  engine: config/shared/parameters/
+          SociodemographicCoefficients.txt
+  ownership: config/shared/parameters/
+             CarOwnershipModelParameter.txt
+  segment: config/shared/parameters/
+           LogitBasedCarSegmentModelParameter.txt
+experimental:
+  smalltown: config/shared/parameters/car_ownership
+                                      _kleinstadt.txt
+  town: config/shared/parameters/car_ownership_stadt.txt
+  urbanArea: config/shared/parameters/car_ownership
+                                      _stadt_raum.txt
+  ruralArea: config/shared/parameters/car_ownership
+                                      _land_raum.txt
+\end{minted}
+\caption{Konfiguration des Fahrzeugbesitzes (OUTDATED!)}
+\label{listing:vehownership}
+\end{listing}
+
+Für Hybrid und E-Fahrzuge usätzlich werden noch weitere Fahzeugeigenschaften unter \textit{ownership} definiert:
+Für jede der beiden Antribsarten und jeden Segmenttyp werden die Reichweite (RANGE), die Kapazität der Batterie (BATTERY), eine untere Schranke für den initialen Ladezustand (SOC; state of charge) der Batterie zu beginn der Simulation (MINIMUM\tus BATTERY\tus LEVEL) sowie ein SOC-Schwellwert, unter dem die Fahrer beginnen das Fahrzeug wieder zu laden. Für Hybridfahrzeuge kann außerdem eine Gesamtreichweite angegeben werden (EREV\tus TOTAL\tus RANGE), die sich aus der Reichweite des E-Motors und des Verbrennungsmotors zusammensetzt.
+
+\subsubsection{Zeitkartenbesitz}
+Abschließend wird für jede Person mithilfe eins binären Logitmodells der Zeitkartenbesitz bestimmt.
+Das Logit Modell ist in der Datei config/choice-models/transit\tus pass\tus ownership.gen definiert.
+Die Betaparameter werden in der Konfigurationsdatei unter \textit{commuterTicket} angegeben (siehe \cref{listing:transitpass}).
+
+\begin{listing}[ht]
+\begin{minted}{yaml}
+commuterTicket: config/shared/parameters/
+                transit_pass_ownership_parameters.txt
+\end{minted}
+\caption{Konfiguration des Zeitkartenbesitzes (OUTDATED!)}
+\label{listing:transitpass}
+\end{listing}
+
+
+
+
+\section{Kurzzeitmodul}
+
+Im Kurzzeitmodul führen Personen ihre Aktivitäten durch, die im Langzeitmodul geplant wurden. Vor jeder neuen Aktivität wird eine Ziel- und Verkehrsmittelwahl durchgeführt. Im Beispiel-Modell werden dazu jeweils ein Logit-Modell angewendet.
+
+\subsection{Vorverarbeitung}
+Vor dem Start der Simulation kann der Anteil der zu simulierenden Bevölkerung eingestellt werden. Dadurch lassen sich z.B. zur Fehlersuche oder zur groben Kalibrierung schnellere Simulationen mit geringerer Laufzeit durchführen. Der Anteil der Bevölkerung lässt sich in der Konfigurationsdatei mit dem Parameter \code{fractionOfPopulation} $\in [0,1]$ einstellen (siehe. \cref{listing:fraction_pop}).
+Außerdem wird in der Konfigurationsdatei die Startzufallszahl angegeben, die für den Pseudozufallszahlen-Generator in der Simulation verwendet wird. Dadurch ist die Simulation deterministisch und liefert die selben ergebnisse, solange die Startzufallszahl gleich bleibt. Details zum Zufall in \mT werden in \cref{TODO} TODO beschreiben.
+
+\begin{listing}[ht]
+\begin{minted}{yaml}
+fractionOfPopulation: 0.1
+seed: 12345
+\end{minted}
+\caption{Konfiguration des zu simulierenden Anteils der Bevölkerung (OUTDATED!)}
+\label{listing:fraction_pop}
+\end{listing}
+
+Zusätzlich wird die Dauer $d_o$ der Aktivitäten noch zufällig verwischt.
+Dazu wird jeweils eine normalverteilte Zufallszahl $r$ gezogen.
+Die neue Dauer $d_n$ der Aktivität beträgt dann $d_n = d_o + \frac{r \cdot d_o}{20}$ (aber mindestens 1).
+
+\subsection{Zielwahl}
+Während der Simulation wählt jede Person für die nächste anstehende Aktivität ein Ziel.
+Wenn es sich um eine Zuhause-Aktivität handelt, ist das Ziel bereits durch die Heimat-Zelle der Person gegeben.
+Analog steht bei allen Aktivitäten mit fixen Zielen das Ziel schon fest, da es im Langzeitmodul festgelegt wurde.
+Für variable Ziele wird ein Logit-Modell angewendet:
+
+Auch hier wird nach Aktivitätstyp differenziert; die verwendeten Beta-Parameter setzten sich aus eine Basis-Parameter-Set sowie spezifischen Parameterwerten zusammen. Genauer können Parameter für die Kategorien 'business' (BUSINESS), 'leisure' (LEISURE\tus INDOOR, LEISURE\tus OUTDOOR, PRIVATE\tus BUSINESS, PRIVATE\tus VISIT), 'service' (SERVICE) und shopping (SHOPPING\tus DAILY, SHOPPING\tus OTHER) angegeben werden. Für Aktivitätstypen, die nicht in eine dieser Kategorien fallen, wird der Parametersatz für 'leisure' verwendet (siehe \cref{listing:config_dest}).
+Die Nutzenfunktion des Modells wird in \textit{config/choice-models/destination-choice.gen} definiert. Diese Datei wird von einem Code-Generator eingelesen, der den Java-Code für das Modell generiert. Dadurch lässt sich die Nutzenfunktion einfach anpassen ohne große Änderungen im Code vornehmen zu müssen.
+Aus den berechneten Nutzen der Ziele wird anschließend mit den Logit die Auswahlwahrscheinlichkeit je Ziel bestimmt und eines davon zufällig (gewichtet) gezogen.
+
+
+\begin{listing}[ht]
+\begin{minted}{yaml}
+destinationChoice:
+ base: config/shared/parameters/
+       destination_choice_utility_calculation_parameters.txt
+ business: config/shared/parameters/
+           destination_choice_parameters_BUSINESS.txt
+ leisure: config/shared/parameters/
+          destination_choice_parameters_LEISURE.txt
+ service: config/shared/parameters/
+          destination_choice_parameters_SERVICE.txt
+ shopping: config/shared/parameters/
+           destination_choice_parameters_SHOPPING.txt  
+\end{minted}
+\caption{Konfiguration der Zielwahl Parameter nach Aktivitätstyp (OUTDATED!)}
+\label{listing:config_dest}
+\end{listing}
+
+\subsection{Verfügbarkeit von Verkehrsmitteln}
+Nachdem das Ziel festgelegt wurde, wählt jede Person ein Verkehrsmittel, um diese Ziel zu erreichen. Dabei stehen nicht immer alle Verkehrsmittel zur Verfügung. Deshalb wird vor der Verkehrsmittlewahl ein regelbasiertes Verfügbarkeitsmodell angewendet:
+\begin{itemize}
+    \item \textbf{Zuhause:} prüfe, ob die Person ein Fahrrad besitzt bzw. ob ein PKW vorhanden ist.
+    
+    \item \textbf{Unterwegs:} Wurde bisher ein flexibler Modus gewählt, so sind auch nur flexible Modi verfügbar (Mitfahrer, Fuß, ÖV, Carsharing Freefloating, Bikesharing, Ride Pooling, Ride Hailing, Premium Ride Hailing, Taxi, Park And Ride, Truck)
+    
+    Wurde bisher ein fixer Modus verwendet, so muss dieser weiter verwendet werden (PKW, Fahrrad, Carsharing stationsbasiert, Pedelec)
+\end{itemize}
+
+Wenn nach dieser Prüfung das Verkehrsmittel PKW noch im Choiceset ist und sich die Person Zuhause befindet, wird zusätzlich abgeschätzt, ob die Reichweite des Fahrzeugs (insb. für E-PKW) ausreicht:
+Dazu wird die Distanz zum nächsten fixen Ziel und zurück nach Hause berechnet. Die Reichweite des Fahrzeugs wird mit der berechnete Distanz inkl. Puffer (20 km) sowie mit der berechnete Distanz skaliert mit den Faktor 1.5 verglichen. Ist die Distanz in beiden Fällen kleiner, steht der PKW nicht zur Verfügung.
+
+
+\subsection{Verkehrsmittelwahl}
+Bei der Verkehrsmittelwahl wird ein Mixed-Logit Modell angewendet. Dabei werden nur die verfügbaren Verkehrsmittel berücksichtigt.
+Die Nutzenfunktionen sind analog zum Zielwahlmodell in einer \textit{.gen} Datei definiert: \textit{config/choice-models/mode\tus choice\tus mixed\tus logit.gen}.
+Die Beta-Parameter werden in der Konfigurationsdatei unter \emph{main} definiert (siehe \cref{listing:config_mode}).
+
+
+\begin{listing}[ht]
+\begin{minted}{yaml}
+modeChoice:
+  main: config/shared/parameters/
+        mode_choice_main_parameters.txt
+\end{minted}
+\caption{Konfiguration der Verkehrsmittelwahl Parameter (OUTDATED!)}
+\label{listing:config_mode}
+\end{listing}
+
+\subsection{Verzögerungen im Aktivitätenplan}
+Da im Lanzeitmodul beim planen der Aktivitäten die später gewählten Ziele noch nicht bekannt sind, werden hier Pauschale Reisezeiten zwischen den Aktivitäten angenommen.
+Folglich kann es während der Simulation zu Verzögerungen im Aktivitätenplan kommen wenn die tatsächlichen Reisezeiten zu den gewählten Zielen die angenommenen Zeiten überschreiten.
+
+Aus diesem Grund wird am ende eines Simulierten Tages ein Rescheduling vorgenommen.
+Bei Aktivitäten die durch solche Verzögerungen über Mitternacht hinaus dauern oder erst nach Mitternacht starten können, werden folgende Aktivitäten bis zur nächsten Zuhause-Aktivität entfernt und die Dauer der aktuellen Aktivität wird angepasst, sodass die nächste Zuhause Aktivität auf jeden Fall erreicht werden kann.

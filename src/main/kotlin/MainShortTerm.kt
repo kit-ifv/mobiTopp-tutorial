@@ -49,6 +49,7 @@ import edu.kit.ifv.application.steps.parser.csv.carCsv
 import edu.kit.ifv.application.steps.parser.csv.cars
 import edu.kit.ifv.application.steps.parser.csv.filterFractionOfPopulation
 import edu.kit.ifv.application.steps.parser.csv.fixedDestinationCsv
+import edu.kit.ifv.application.steps.parser.csv.fixedDestinationCsvParser
 import edu.kit.ifv.application.steps.parser.csv.fixedDestinations
 import edu.kit.ifv.application.steps.parser.csv.householdCsv
 import edu.kit.ifv.application.steps.parser.csv.households
@@ -73,6 +74,7 @@ import edu.kit.ifv.application.steps.results.createHtmlReport
 import edu.kit.ifv.application.steps.results.distance
 import edu.kit.ifv.application.steps.results.households
 import edu.kit.ifv.application.steps.results.personLegs
+import edu.kit.ifv.application.steps.results.persons
 import edu.kit.ifv.application.steps.results.writeTrips
 import edu.kit.ifv.core.modelsteps.Cloneable
 import edu.kit.ifv.core.modelsteps.Config
@@ -81,6 +83,7 @@ import edu.kit.ifv.core.modelsteps.Simulation
 import edu.kit.ifv.core.modelsteps.initReport
 import edu.kit.ifv.core.modelsteps.resources.MapRepository
 import edu.kit.ifv.core.modelsteps.resources.MutableRepository
+import edu.kit.ifv.core.modelsteps.steps.modelStep
 import edu.kit.ifv.core.results.plots.KIT_GREEN
 import edu.kit.ifv.core.results.plots.asHistogram
 import edu.kit.ifv.core.results.plots.asLinePlot
@@ -106,7 +109,9 @@ import edu.kit.ifv.domain.shared.enums.areatype.RegioStaR17
 import edu.kit.ifv.domain.shared.enums.areatype.RegionType
 import edu.kit.ifv.domain.shared.enums.household.EconomicStatus
 import edu.kit.ifv.domain.shared.location.Impedance
+import edu.kit.ifv.domain.shared.location.PointAndRoadPositionParser
 import edu.kit.ifv.domain.shared.location.StandardLocation
+import edu.kit.ifv.domain.shared.location.jts.PointCreator
 import edu.kit.ifv.domain.shared.location.zone.MaximalZone
 import edu.kit.ifv.domain.shared.location.zone.ZoneId
 import edu.kit.ifv.domain.simulation.agent.DrtProviderAgent
@@ -117,6 +122,7 @@ import edu.kit.ifv.domain.simulation.behavior.availability.rules.ModeAvailabilit
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.DestinationChoiceCharacteristics
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.DestinationChoiceCharacteristicsImpl
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.kilometers
+import edu.kit.ifv.domain.simulation.behavior.destinationchoice.minutes
 import edu.kit.ifv.domain.simulation.behavior.modechoice.ModeChoiceCharacteristics
 import edu.kit.ifv.domain.simulation.behavior.modechoice.ModeChoiceCharacteristicsImpl
 import edu.kit.ifv.domain.simulation.data.car.MutablePrivateCar
@@ -155,6 +161,8 @@ import mode.tutorialModeChoiceModel
 import util.TutorialActivity
 import util.TutorialMode
 import util.loadDestinationChoiceModel
+import util.logAsCsv
+import util.logCsv
 import util.tutorialChoiceModelModes
 import util.tutorialChoiceModelPurposes
 import java.nio.file.Path
@@ -396,9 +404,16 @@ fun main(args: Array<String>) {
                 loadActivities(plannedActivityCsv())
 
                 // Link specific activities (like 'Home') to fixed locations.
+                // Workaround: the long-term output writes the location column as (lat, lon), but parseWGS
+                // reads the first value as x. Swap the coordinates back until this is fixed in the framework.
                 fixedDestinations(
                     homeActivity = TutorialActivity.HOME,
-                    fixedDestinationCsv(),
+                    fixedDestinationCsv(parser = fixedDestinationCsvParser {
+                        pointAndRoadPositionParser = PointAndRoadPositionParser { string ->
+                            val (point, roadAccess) = PointAndRoadPositionParser.parseWGS.parse(string)
+                            PointCreator.createWGS(point.y, point.x) to roadAccess
+                        }
+                    }),
                 )
             }
 
@@ -530,6 +545,16 @@ fun main(args: Array<String>) {
             }.normalizeByGroup().asHistogram {
                 name = "distance distribution"
                 xAxisLabel = "distance [km]"
+            }
+        }
+
+        modelStep("write activities") {
+            persons().asSequence().flatMap { it.schedule.pastActivities() }.logAsCsv(
+                "simulated_activities.csv",
+                "location_x", "location_y", "zone", "purpose", "start_sim_sec", "duration_min"
+            ) {
+                val position = it.location.position
+                log(position.x, position.y, it.location.zoneId.value    , it.type, it.startTime.secondsSinceStart, it.duration.minutes)
             }
         }
 

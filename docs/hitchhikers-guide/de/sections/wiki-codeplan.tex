@@ -1,0 +1,478 @@
+
+
+
+
+\hypertarget{code-plan}{%
+\chapter{mobiTopp Wiki - Code Plan}\label{code-plan}}
+
+Auf dieser Seite werden die Aufzählungstypen von mobiTopp beschreiben.
+Für jeden Aufzählungstyp werden alle Werte des Typs mit Name und
+Codierung aufgelistet. Die Codierung wird in den
+Ein-/\hyperlink{datenformat-ausgabedaten}{Ausgabedaten}
+zur Repräsentation der Werte verwendet.
+
+\hypertarget{inhaltsverzeichnis-cp}{%
+\section{\texorpdfstring{\protect\hyperlink{inhaltsverzeichnis-cp}{}Inhaltsverzeichnis}{Inhaltsverzeichnis}}\label{inhaltsverzeichnis-cp}}
+
+\begin{multicols}{2}
+\begin{itemize}
+%\tightlist
+\item
+  \protect\hyperlink{inhaltsverzeichnis-cp}{Inhaltsverzeichnis}
+\item
+  \protect\hyperlink{activitytype}{ActivityType}
+\item
+  \protect\hyperlink{areatype}{AreaType}
+\item
+  \protect\hyperlink{batteryelectriccarusedmode}{BatteryElectricCar\#UsedMode}
+\item
+  \protect\hyperlink{carsegment}{CarSegment}
+\item
+  \protect\hyperlink{cartype}{CarType}
+\item
+  \protect\hyperlink{chargingfacilitytype}{ChargingFacility\#Type}
+\item
+  \protect\hyperlink{charginginfluencesdestinationchoice}{ChargingInfluencesDestinationChoice}
+\item
+  \protect\hyperlink{dayofweek}{DayOfWeek}
+\item
+  \protect\hyperlink{domcode}{domCode}
+\item
+  \protect\hyperlink{economicalstatus}{EconomicalStatus}
+\item
+  \protect\hyperlink{employment}{Employment}
+\item
+  \protect\hyperlink{extendedrangeelectriccarusedmode}{ExtendedRangeElectricCar\#UsedMode}
+\item
+  \protect\hyperlink{gender}{Gender}
+\item
+  \protect\hyperlink{graduation}{Graduation}
+\item
+  \protect\hyperlink{householdtype}{HouseholdType}
+\item
+  \protect\hyperlink{incomeclass}{incomeClass}
+\item
+  \protect\hyperlink{ipu-attribute}{IPU-Attribute}
+\item
+  \protect\hyperlink{mode}{Mode}
+\item
+  \protect\hyperlink{regionallevel}{RegionalLevel}
+\item
+  \protect\hyperlink{regiontype}{regionType}
+\end{itemize}
+\end{multicols}
+
+
+\newpage
+\hypertarget{activitytype}{%
+\section{\texorpdfstring{\protect\hyperlink{activitytype}{}ActivityType}{ActivityType}}\label{activitytype}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+1 & WORK &\tabularnewline
+11 & PRIVATE\_BUSINESS &\tabularnewline
+12 & PRIVATE\_VISIT &\tabularnewline
+2 & BUSINESS &\tabularnewline
+21 & BUSINESS\_OUT &\tabularnewline
+22 & BUSINESS\_TO\_WORK &\tabularnewline
+23 & DELIVER\_PARCEL &\tabularnewline
+24 & BUSINESS\_TRAVEL &\tabularnewline
+3 & EDUCATION &\tabularnewline
+31 & EDUCATION\_PRIMARY &\tabularnewline
+32 & EDUCATION\_SECONDARY &\tabularnewline
+33 & EDUCATION\_TERTIARY &\tabularnewline
+34 & EDUCATION\_OCCUP &\tabularnewline
+4 & SHOPPING &\tabularnewline
+41 & SHOPPING\_DAILY &\tabularnewline
+42 & SHOPPING\_OTHER &\tabularnewline
+5 & LEISURE &\tabularnewline
+51 & LEISURE\_INDOOR &\tabularnewline
+52 & LEISURE\_OUTDOOR &\tabularnewline
+53 & LEISURE\_OTHER &\tabularnewline
+54 & LEISURE\_SIGHTSEEING &\tabularnewline
+55 & LEISURE\_TRAVEL &\tabularnewline
+6 & SERVICE &\tabularnewline
+7 & HOME &\tabularnewline
+71 & PICK\_UP\_PARCEL &\tabularnewline
+77 & LEISURE\_WALK &\tabularnewline
+8 & UNDEFINED &\tabularnewline
+9 & OTHERHOME &\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{areatype}{%
+\section{\texorpdfstring{\protect\hyperlink{areatype}{}AreaType}{AreaType}}\label{areatype}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+0 & DEFAULT &\tabularnewline
+1 & RURAL &\tabularnewline
+2 & PROVINCIAL &\tabularnewline
+3 & CITYOUTSKIRT &\tabularnewline
+4 & METROPOLITAN &\tabularnewline
+5 & CONURBATION &\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{batteryelectriccarusedmode}{%
+\section{\texorpdfstring{\protect\hyperlink{batteryelectriccarusedmode}{}BatteryElectricCar\#UsedMode}{BatteryElectricCar\#UsedMode}}\label{batteryelectriccarusedmode}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+BATTERY & BATTERY &\tabularnewline
+TOWED & TOWED &\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{carsegment}{%
+\section{\texorpdfstring{\protect\hyperlink{carsegment}{}CarSegment}{CarSegment}}\label{carsegment}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+SMALL & SMALL &\tabularnewline
+MIDSIZE & MIDSIZE &\tabularnewline
+LARGE & LARGE &\tabularnewline
+\bottomrule
+\end{longtable}
+
+
+\newpage
+\hypertarget{cartype}{%
+\section{\texorpdfstring{\protect\hyperlink{cartype}{}CarType}{CarType}}\label{cartype}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+conventional & conventional &\tabularnewline
+battery electric & bev &\tabularnewline
+EREV & erev &\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{chargingfacilitytype}{%
+\section{\texorpdfstring{\protect\hyperlink{chargingfacilitytype}{}ChargingFacility\#Type}{ChargingFacility\#Type}}\label{chargingfacilitytype}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+PRIVATE & PRIVATE &\tabularnewline
+SEMIPUBLIC & SEMIPUBLIC &\tabularnewline
+PUBLIC & PUBLIC &\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{charginginfluencesdestinationchoice}{%
+\section{\texorpdfstring{\protect\hyperlink{charginginfluencesdestinationchoice}{}ChargingInfluencesDestinationChoice}{ChargingInfluencesDestinationChoice}}\label{charginginfluencesdestinationchoice}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+ALWAYS & ALWAYS &\tabularnewline
+ONLY\_WHEN\_BATTERY\_LOW & ONLY\_WHEN\_BATTERY\_LOW &\tabularnewline
+NEVER & NEVER &\tabularnewline
+\bottomrule
+\end{longtable}
+
+
+\newpage
+\hypertarget{dayofweek}{%
+\section{\texorpdfstring{\protect\hyperlink{dayofweek}{}DayOfWeek}{DayOfWeek}}\label{dayofweek}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+0 & MONDAY &\tabularnewline
+1 & TUESDAY &\tabularnewline
+2 & WEDNESDAY &\tabularnewline
+3 & THURSDAY &\tabularnewline
+4 & FRIDAY &\tabularnewline
+5 & SATURDAY &\tabularnewline
+6 & SUNDAY &\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{domcode}{%
+\section{\texorpdfstring{\protect\hyperlink{domcode}{}domCode}{domCode}}\label{domcode}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Size of household & Number of cars\tabularnewline
+\midrule
+\endhead
+1 & 1 & 0\tabularnewline
+2 & 1 & 1\tabularnewline
+3 & 1 & \textgreater=2\tabularnewline
+4 & 2 & 0\tabularnewline
+5 & 2 & 1\tabularnewline
+6 & 2 & \textgreater=2\tabularnewline
+7 & 3 & 0\tabularnewline
+8 & 3 & 1\tabularnewline
+9 & 3 & \textgreater=2\tabularnewline
+10 & \textgreater=4 & 0\tabularnewline
+11 & \textgreater=4 & 1\tabularnewline
+12 & \textgreater=4 & \textgreater=2\tabularnewline
+\bottomrule
+\end{longtable}
+
+
+\newpage
+\hypertarget{economicalstatus}{%
+\section{\texorpdfstring{\protect\hyperlink{economicalstatus}{}EconomicalStatus}{EconomicalStatus}}\label{economicalstatus}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+1 & veryLow &\tabularnewline
+2 & low &\tabularnewline
+3 & middle &\tabularnewline
+4 & high &\tabularnewline
+5 & veryHigh &\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{employment}{%
+\section{\texorpdfstring{\protect\hyperlink{employment}{}Employment}{Employment}}\label{employment}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+-1 & UNKNOWN &\tabularnewline
+1 & FULLTIME &\tabularnewline
+2 & PARTTIME &\tabularnewline
+22 & MARGINAL &\tabularnewline
+3 & UNEMPLOYED &\tabularnewline
+4 & STUDENT &\tabularnewline
+40 & STUDENT\_PRIMARY &\tabularnewline
+41 & STUDENT\_SECONDARY &\tabularnewline
+42 & STUDENT\_TERTIARY &\tabularnewline
+5 & EDUCATION &\tabularnewline
+6 & HOMEKEEPER &\tabularnewline
+7 & RETIRED &\tabularnewline
+8 & INFANT &\tabularnewline
+9 & NONE &\tabularnewline
+\bottomrule
+\end{longtable}
+
+
+
+\newpage
+\hypertarget{extendedrangeelectriccarusedmode}{%
+\section{\texorpdfstring{\protect\hyperlink{extendedrangeelectriccarusedmode}{}ExtendedRangeElectricCar\#UsedMode}{ExtendedRangeElectricCar\#UsedMode}}\label{extendedrangeelectriccarusedmode}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+ALLELECTRIC & ALLELECTRIC &\tabularnewline
+FULLPOWER & FULLPOWER &\tabularnewline
+DEGRADED & DEGRADED &\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{gender}{%
+\section{\texorpdfstring{\protect\hyperlink{gender}{}Gender}{Gender}}\label{gender}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+1 & MALE &\tabularnewline
+2 & FEMALE &\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{graduation}{%
+\section{\texorpdfstring{\protect\hyperlink{graduation}{}Graduation}{Graduation}}\label{graduation}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+-1 & undefined &\tabularnewline
+0 & other &\tabularnewline
+1 & notHighSchool &\tabularnewline
+2 & highSchoolGraduate &\tabularnewline
+3 & someCollegeCreditNoDegree &\tabularnewline
+4 & associateTechnicalSchoolDegree &\tabularnewline
+5 & bachelorDegree &\tabularnewline
+6 & graduateDegree &\tabularnewline
+\bottomrule
+\end{longtable}
+
+
+\newpage
+\hypertarget{householdtype}{%
+\section{\texorpdfstring{\protect\hyperlink{householdtype}{}HouseholdType}{HouseholdType}}\label{householdtype}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+& SINGLE &\tabularnewline
+& COUPLE &\tabularnewline
+& KIDS0TO7 &\tabularnewline
+& KIDS8TO12 &\tabularnewline
+& KIDS13PLUS &\tabularnewline
+& MULTIADULT &\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{incomeclass}{%
+\section{\texorpdfstring{\protect\hyperlink{incomeclass}{}incomeClass}{incomeClass}}\label{incomeclass}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\hypertarget{ipu-attribute}{%
+\section{\texorpdfstring{\protect\hyperlink{ipu-attribute}{}IPU-Attribute}{IPU-Attribute}}\label{ipu-attribute}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+dom\_code & domCode &\tabularnewline
+household\_size & householdSize &\tabularnewline
+household\_type & householdType &\tabularnewline
+income & income &\tabularnewline
+age\_f & femaleAge &\tabularnewline
+age\_m & maleAge &\tabularnewline
+job & employment &\tabularnewline
+distance & distance &\tabularnewline
+number\_of\_cars & numberOfCars &\tabularnewline
+\bottomrule
+\end{longtable}
+
+
+\newpage
+\hypertarget{mode}{%
+\section{\texorpdfstring{\protect\hyperlink{mode}{}Mode}{Mode}}\label{mode}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+-2 & UNDEFINED &\tabularnewline
+-1 & UNKNOWN &\tabularnewline
+0 & BIKE &\tabularnewline
+1 & CAR &\tabularnewline
+2 & PASSENGER &\tabularnewline
+3 & PEDESTRIAN &\tabularnewline
+4 & PUBLICTRANSPORT &\tabularnewline
+5 & TRUCK &\tabularnewline
+6 & PARK\_AND\_RIDE &\tabularnewline
+7 & TAXI &\tabularnewline
+11 & CARSHARING\_STATION &\tabularnewline
+12 & CARSHARING\_FREE &\tabularnewline
+15 & E\_SCOOTER &\tabularnewline
+16 & PEDELEC &\tabularnewline
+17 & BIKESHARING &\tabularnewline
+21 & RIDE\_POOLING &\tabularnewline
+22 & RIDE\_HAILING &\tabularnewline
+23 & PREMIUM\_RIDE\_HAILING &\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{regionallevel}{%
+\section{\texorpdfstring{\protect\hyperlink{regionallevel}{}RegionalLevel}{RegionalLevel}}\label{regionallevel}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Code & Name & Beschreibung\tabularnewline
+\midrule
+\endhead
+zone & zone &\tabularnewline
+district & district &\tabularnewline
+community & community &\tabularnewline
+county & county &\tabularnewline
+\bottomrule
+\end{longtable}
+
+\hypertarget{regiontype}{%
+\section{\texorpdfstring{\protect\hyperlink{regiontype}{}regionType}{regionType}}\label{regiontype}}
+
+\hyperlink{inhaltsverzeichnis-cp}{Back to
+Top}

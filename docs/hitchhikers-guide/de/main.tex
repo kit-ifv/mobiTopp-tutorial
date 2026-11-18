@@ -1,0 +1,58 @@
+%% Overleaf			
+%% Software Manual and Technical Document Template	
+%% 									
+%% This provides an example of a software manual created in Overleaf.
+
+% class and preamble are shared between the language versions, see ../shared
+% (latexmkrc adds ../shared to the TeX search path)
+\documentclass[ngerman]{ol-softwaremanual}
+
+\input{../shared/preamble}
+
+% language specific settings
+\renewcommand{\listoflistingscaption}{List of Code Listings}
+
+\begin{document}
+
+\maketitle
+
+\newpage
+\vspace*{\fill}
+\begin{center}
+    \textsc{\huge Don't panic!}
+\end{center}
+\vspace*{\fill}
+
+\newpage
+\vspace*{\fill}
+\begin{center}
+    \textit{“In many of the more relaxed civilizations on the Outer Eastern Rim of the Galaxy, the Hitch-Hiker's Guide [to mobiTopp] has already supplanted the great Encyclopaedia Galactica as the standard repository of all knowledge and wisdom, for though it has many omissions and contains much that is apocryphal, or at least wildly inaccurate, it scores over the older, more pedestrian work in two important respects. First, it is slightly cheaper; and secondly it has the words }
+    
+   \textsc{DON'T PANIC}
+    
+    \textit{inscribed in large friendly letters on its cover.”}
+\end{center}
+
+
+
+\newpage
+
+\tableofcontents
+\listoflistings
+
+\newpage
+
+\subfile{sections/introduction}
+
+\subfile{sections/getting-started}
+
+\subfile{sections/rastatt-example}
+
+%\subfile{sections/mobitopp-framework}
+
+\subfile{sections/wiki}
+
+\subfile{sections/wiki-codeplan}
+
+
+\end{document}

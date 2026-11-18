@@ -1,0 +1,19 @@
+\chapter{Einleitung}
+\label{ch:introduction}
+
+\section{Theoretische Grundlagen}
+\label{sec:foundations}
+
+\section{mobiTopp im Überblick}
+\label{sec:overview}
+
+
+\emph{mobiTopp} ist ein Framework zur agentenbasierten Verkehrsnachfragemodellierung und besteht aus zwei Modulen: einem Lang- und einem Kurzzeitmodul. Das Langzeitmodul erzeugt eine synthetische Bevölkerung von Agenten, deren Aktivitäten und Wege im Kurzzeitmodul simuliert werden. \emph{mobiTopp} synthetisiert nicht nur die simulierten Agenten, sondern auch ihren Haushaltskontext und ihre Fahrzeuge, indem z.B. die IPU-Methode (Iterative Proportional Update) angewendet wird.
+Haushalte und Personen werden aus einem Bevölkerungspool gezogen, der vom Deutschen Mobilitätspanel [Ecke.2020] zur Verfügung gestellt und auf der Grundlage der allgemeinen Bevölkerungsverteilung gewichtet wird. Andere Attribute wie der Besitz eines Pendlertickets können durch Anwendung verschiedener Entscheidungsmodelle auf Haushalts- oder Personenebene zugeordnet werden.
+
+Zu den Attributen, die den Haushalten zugeordnet werden, gehören die Anzahl der Haushaltsmitglieder, der Wohnort und das Nettoeinkommen.
+Zu den Personenattributen gehören Alter, Geschlecht, Schulabschluss, Erwerbstätigkeit, Führerschein, Zeitkarten sowie die Mitgliedschaft bei Mobilitätsdienstleistern und der feste Arbeits- bzw. Ausbildungsort. Diese Attribute können von den im Kurzzeitmodul verwendeten Entscheidungsmodellen berücksichtigt werden.
+
+Schließlich weist das Langzeitmodul jedem Agenten einen Aktivitätsplan zu. Dieser kann entweder aus einer Erhebung zusammen mit dem Haushalt und den Personen gezogen werden oder basierend auf den Personenattributen generiert werden [hilgert.2017]. Der Aktivitätsplan deckt den gesamten Simulationszeitraum von einer Woche ab und enthält Aktivitäten aus sieben Hauptkategorien: Arbeit, Geschäftlich, Bildung, Freizeit, Einkaufen, Dienstleistung und Zuhause. Diese allgemeinen Aktivitätstypen können weiter verfeinert werden, um ein detaillierteres Modell zu erhalten. Auf diese Weise modelliert das Langzeitmodul langfristige Entscheidungen oder Eigenschaften der Agenten, die während der gesamten simulierten Woche konstant bleiben.
+
+Die Aktivitäten des Agenten und seine Wege dazwischen werden im Kurzzeitmodul des \emph{mobiTopp}-Frameworks simuliert. Vor jeder Aktivität werden ein Ziel und ein Verkehrsmittel für den resultierenden Weg ausgewählt. Eine Ausnahme stellen Arbeits- und Ausbildungswege dar, deren Ziel bereits im Langzeitmodul festgelegt wurde. Durch die simultane Simulation der Wege und Aktivitäten aller Agenten ermöglicht \emph{mobiTopp} Interaktionen zwischen den Agenten abzubilden, wie z.B. die Verfügbarkeit eines Autos innerhalb eines Haushalts: Sobald ein Haushaltsmitglied ein Auto auf einen Weg mitnimmt, ist es für andere Haushaltsmitglieder nicht mehr verfügbar.

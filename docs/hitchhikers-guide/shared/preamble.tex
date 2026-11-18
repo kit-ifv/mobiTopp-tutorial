@@ -1,0 +1,53 @@
+%% Shared preamble of all language versions of the Hitchhiker's Guide.
+%% The document language is set as option of \documentclass in <lang>/main.tex,
+%% babel and cleveref pick it up from there.
+
+% Packages used in this example
+\usepackage{babel}
+\usepackage{graphicx}  % for including images
+\graphicspath{{../shared/images/}} % images are shared between the language versions
+\usepackage{microtype} % for typographical enhancements
+\usepackage{minted}    % for code listings
+\usepackage{amsmath}   % for equations and mathematics
+\usepackage{tikz}
+\usepackage{subfiles}
+\usepackage{dirtree}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{makecell}
+\usepackage{siunitx}
+\setminted{style=friendly,fontsize=\small}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=green]{hyperref}  % for hyperlinks
+\setlength{\marginparwidth}{2cm} % todonotes requires at least 2cm
+\usepackage{todonotes}
+\usepackage{cleveref}
+\usepackage[section]{placeins}
+\usepackage{fontawesome}
+\usepackage{menukeys}
+\usepackage{tcolorbox}
+\usepackage{etoolbox}
+\usepackage{multicol}
+\usepackage{threeparttable}
+\usepackage{textcomp}
+\usepackage{array}
+\BeforeBeginEnvironment{minted}{\begin{tcolorbox}}%
+\AfterEndEnvironment{minted}{\end{tcolorbox}}%
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=1.5cm,right=1.5cm]{geometry} % for setting page size and margins
+
+\renewcommand{\arraystretch}{1.5}
+
+% Custom macros used in this example document
+\newcommand{\doclink}[2]{\href{#1}{#2}\footnote{\url{#1}}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\mT}{\emph{mobiTopp}{} }
+\newcommand{\tus}{\textunderscore}
+
+\makeatletter
+\newcommand\footnoteref[1]{\protected@xdef\@thefnmark{\ref{#1}}\@footnotemark}
+\makeatother
+
+% Frontmatter data; appears on title page
+\title{The Hitchhiker's Guide to mobiTopp}
+\version{1.2.0-42.2}
+\author{Jelle Kübler}
+\softwarelogo{\includegraphics[width=8cm]{Logo_mobi}}
