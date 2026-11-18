@@ -19,8 +19,9 @@ Um mobiTopp ausführen zu können, muss der Rechner einige Ressourcen zur Verfü
 \subsection{Notwendige Software}
 \label{sec:req_software}
 
-\emph{mobiTopp} wird in Kotlin entwickelt (eine Java-kompatiblen Sprache), daher muss zunächst eine Java-Umgebung (Version 21) installiert werden.
-Im Archiv von \doclink{https://adoptium.net/de/temurin/releases?version=21&os=any&arch=any}{Adoptium} wird Java 21 für verschiedene Betriebssysteme angeboten. Für Windows Rechner (64 bit) bietet sich die Version \doclink{https://adoptium.net/de/download?link=https\%3A\%2F\%2Fgithub.com\%2Fadoptium\%2Ftemurin21-binaries\%2Freleases\%2Fdownload\%2Fjdk-21.0.9\%252B10\%2FOpenJDK21U-jdk_x64_windows_hotspot_21.0.9_10.msi&vendor=Adoptium}{openjdk Version 21} an (Download etwa 170 MB). Falls eine ältere Version von Java auf dem Computer installiert ist, sollte diese vor der Neuinstallation entfernt werden.
+\emph{mobiTopp} wird in Kotlin entwickelt (eine Java-kompatiblen Sprache), daher muss zunächst eine Java-Umgebung (JDK Version 25) installiert werden. Das Tutorial-Projekt ist in \code{build.gradle.kts} auf Java 25 konfiguriert (\code{jvmToolchain(25)}); ältere Java-Versionen (z.B. das früher verwendete Java 21) reichen nicht mehr aus.
+Im Archiv von \doclink{https://adoptium.net/de/temurin/releases?version=25&os=any&arch=any}{Adoptium} wird Java 25 für verschiedene Betriebssysteme angeboten. Für Windows Rechner (64 bit) bietet sich dort das MSI-Installationsprogramm des JDK 25 (Windows, x64) an. Alternativ kann ein JDK 25 auch direkt in IntelliJ heruntergeladen werden (\menu{File,Project Structure,SDKs}). Falls eine ältere Version von Java auf dem Computer installiert ist, sollte diese vor der Neuinstallation entfernt werden.
+% CHECK: Der direkte Download-Link auf die MSI-Datei von Java 21 (jdk-21.0.9) wurde entfernt, da er versionsspezifisch war. Ggf. einen aktuellen Link auf das JDK 25 MSI ergänzen.
 
 Schritte zur Installation:
 \begin{itemize}
@@ -35,9 +36,9 @@ Schritte zur Installation:
 \begin{listing}[ht]
 \begin{minted}{text}
 > java -version
-openjdk version "21.0.9" 2025-10-21 LTS
-OpenJDK Runtime Environment Temurin-21.0.9+10 (build 21.0.9+10-LTS)
-OpenJDK 64-Bit Server VM Temurin-21.0.9+10 (build 21.0.9+10-LTS, ...
+openjdk version "25.0.4.1" 2026-08-18 LTS
+OpenJDK Runtime Environment Corretto-25.0.4.8.1 (build 25.0.4.1+8-LTS)
+OpenJDK 64-Bit Server VM Corretto-25.0.4.8.1 (build 25.0.4.1+8-LTS, ...
 \end{minted}
 \caption{Java Versionsabfrage nach erfolgreicher Installation}
 \label{listing:java_version}
@@ -79,9 +80,15 @@ Nach der Installation kann die Kommandozeile 'Git-Bash' mithilfe des Windows-Kon
 \subsubsection{Intellij}
 \label{sec:intellij}
 Für die Arbeit mit Java- und Kotlin-Projekten bietet sich \doclink{https://www.jetbrains.com/idea/}{IntelliJ IDEA} von JetBrains an. 
-Die Community Edition ist dabei vollständig kostenlos und genügt, um Änderungen an den Modellen im Quellcode vorzunehmen.
+Die kostenlosen Funktionen genügen dabei, um Änderungen an den Modellen im Quellcode vorzunehmen.
 
-Die aktuelle Installationsdatei der \doclink{https://www.jetbrains.com/de-de/idea/download/download-thanks.html?platform=windows&code=IIC}{IntelliJ IDEA Community Edition} kann von der offiziellen \doclink{https://www.jetbrains.com/de-de/idea/download/}{JetBrains-Webseite} heruntergeladen werden (Download etwa 1 GB). Im Installations-Wizard können die Standardeinstellungen gewählt werden. Die Installation benötigt etwa 3.5 GB Speicherplatz auf der Festplatte.
+Die aktuelle Installationsdatei von IntelliJ IDEA kann von der offiziellen \doclink{https://www.jetbrains.com/de-de/idea/download/}{JetBrains-Webseite} heruntergeladen werden (Download etwa 1 GB). Im Installations-Wizard können die Standardeinstellungen gewählt werden. Die Installation benötigt etwa 3.5 GB Speicherplatz auf der Festplatte.
+% CHECK: JetBrains bietet IntelliJ IDEA inzwischen als eine gemeinsame Distribution an (die separate Community Edition entfällt);
+% CHECK: der frühere Direktlink auf die Community Edition (code=IIC) wurde daher entfernt. Bitte prüfen.
+% Die Community Edition ist dabei vollständig kostenlos und genügt, um Änderungen an den Modellen im Quellcode vorzunehmen.
+% Die aktuelle Installationsdatei der \doclink{https://www.jetbrains.com/de-de/idea/download/download-thanks.html?platform=windows&code=IIC}{IntelliJ IDEA Community Edition} kann von der offiziellen \doclink{https://www.jetbrains.com/de-de/idea/download/}{JetBrains-Webseite} heruntergeladen werden.
+
+Das Tutorial-Projekt kann in IntelliJ über \menu{File,Open} (Auswahl des Projektordners) geöffnet werden. IntelliJ erkennt das Gradle-Projekt automatisch und lädt die Abhängigkeiten herunter. Anschließend können Lang- und Kurzzeitmodul direkt über das grüne Start-Symbol neben der \code{main}-Funktion in \code{MainLongTerm.kt} bzw. \code{MainShortTerm.kt} gestartet werden.
 
 \subsubsection{Anaconda (Python/R)}
 \label{sec:anaconda}
@@ -91,18 +98,21 @@ Die heruntergeladene Datei (Anaconda3-XY.exe) muss zur Installation von Anaconda
 
 Alternativ wird von JetBrains auch eine Community Edition von PyCharm für Auswertungen in Python angeboten.
 
-\subsection{mobiTopp Rastatt Modell herunterladen (OUTDATED!)}
+\subsection{mobiTopp Tutorial-Modell herunterladen}
 \label{sec:download}
 
-Auf der \doclink{https://github.com/kit-ifv}{GitHub Seite des IfV} gibt es ein öffentliches Beispielmodell der Stadt Rastatt. Diese Modell eignet sich gut für den Einstieg, da es einen übersichtlichen Umfang von etwa 50.000 Einwohnern hat, was zu einer recht kurzen Simulationsdauer führt, und dennoch groß genug ist, um die verkehrlichen Auswirkungen von getesteten Maßnahmen beobachten zu können.
+% CHECK: Das öffentliche Beispielmodell auf GitHub (github.com/kit-ifv/mobitopp-rastatt) basiert noch auf dem Legacy-Framework.
+% CHECK: Das Tutorial-Projekt für mobitopp-reengineering 1.2.0 liegt im KIT GitLab (intern) - bitte Zugang/öffentliche URL prüfen.
+% Auf der \doclink{https://github.com/kit-ifv}{GitHub Seite des IfV} gibt es ein öffentliches Beispielmodell der Stadt Rastatt.
+Das \mT Tutorial-Projekt (\code{mobitopp-tutorial}) enthält ein Beispielmodell der Stadt Rastatt, das auf dem neuen \mT Framework (\code{mobitopp-reengineering}, Version 1.2.0) aufbaut. Diese Modell eignet sich gut für den Einstieg, da es einen übersichtlichen Umfang von etwa 50.000 Einwohnern hat, was zu einer recht kurzen Simulationsdauer führt, und dennoch groß genug ist, um die verkehrlichen Auswirkungen von getesteten Maßnahmen beobachten zu können.
 
-Das Beispiel-Modell kann auf zwei Wegen heruntergeladen werden. Empfohlen wird das Herunterladen mit Git (dazu Git-Bash nach \cref{sec:git_bash} installieren). Dazu wird in einem gewünschten Ziel-Ordner die Git-Bash Kommandozeile geöffnet und der Befehl \code{git clone XY} eingegeben (siehe \cref{listing:git_clone}). Wenn eine neue Version des \mT Beispiels auf GitHub veröffentlicht wird, kann die zuvor heruntergeladene Kopie mit dem Befehl \code{git pull} aktualisiert werden.
+Das Beispiel-Modell kann auf zwei Wegen heruntergeladen werden. Empfohlen wird das Herunterladen mit Git (dazu Git-Bash nach \cref{sec:git_bash} installieren). Dazu wird in einem gewünschten Ziel-Ordner die Git-Bash Kommandozeile geöffnet und der Befehl \code{git clone <URL>} eingegeben (siehe \cref{listing:git_clone}). Wenn eine neue Version des \mT Beispiels veröffentlicht wird, kann die zuvor heruntergeladene Kopie mit dem Befehl \code{git pull} aktualisiert werden.
 
 \begin{listing}[ht]
 \begin{minted}{text}
-$ git clone https://github.com/kit-ifv/mobitopp-rastatt.git
+$ git clone https://gitlab.kit.edu/kit/ifv/intern/mobitopp/mobitopp-tutorial.git
 
-Cloning into 'mobitopp-rastatt'...
+Cloning into 'mobitopp-tutorial'...
 remote: Enumerating objects: 302, done.
 remote: Counting objects: 100% (24/24), done.
 remote: Compressing objects: 100% (19/19), done.
@@ -114,8 +124,10 @@ Updating files: 100% (224/224), done.
 \caption{\mT Beispiel clonen via Git}
 \label{listing:git_clone}
 \end{listing}
+% CHECK: Die Ausgabe in \cref{listing:git_clone} stammt noch vom alten mobitopp-rastatt Repository (Anzahl Objekte/Größe).
 
-Alternativ kann das Beispiel auch manuell von der \doclink{https://github.com/kit-ifv/mobitopp-rastatt}{GitHub Seite} als .zip heruntergeladen werden.Auf der GitHub Seite öffnet sich die Schaltfläche zum Download der .zip Datei einen Klick auf den Button "Code". Nach dem Entpacken der heruntergeladenen .zip Datei ist das \mT Beispiel einsatzbereit. \textbf{WICHTIG: Der Ziel-Ordner, in dem das Modell abgelegt wird, sollte im Dateipfad keine Leerzeichen enthalten. Es kann sonst zu Fehlern bei der Ausführung des Modells kommen.} 
+Alternativ kann das Beispiel auch manuell von der GitLab Seite des Projekts als .zip heruntergeladen werden. Die Schaltfläche zum Download der .zip Datei öffnet sich mit einem Klick auf den Button "Code".
+% Alternativ kann das Beispiel auch manuell von der \doclink{https://github.com/kit-ifv/mobitopp-rastatt}{GitHub Seite} als .zip heruntergeladen werden.Auf der GitHub Seite öffnet sich die Schaltfläche zum Download der .zip Datei einen Klick auf den Button "Code". Nach dem Entpacken der heruntergeladenen .zip Datei ist das \mT Beispiel einsatzbereit. \textbf{WICHTIG: Der Ziel-Ordner, in dem das Modell abgelegt wird, sollte im Dateipfad keine Leerzeichen enthalten. Es kann sonst zu Fehlern bei der Ausführung des Modells kommen.} 
 
 
 
@@ -134,7 +146,8 @@ Nachdem das Beispiel Modell heruntergeladen wurde (siehe \cref{sec:download}), m
 
 \code{./gradlew -{}-refresh-dependencies clean dependencies build}
 
-\noindent ausgeführt werden (z.B. Git-Bash: \cref{sec:git_bash}). Die initiale Installation kann einige Minuten dauern (6 min auf Testumgebung\footnote{\label{testenv} Windows 11, 16 Gb RAM, 4 Kerne @ 3.8 GHz}).
+\noindent ausgeführt werden (z.B. Git-Bash: \cref{sec:git_bash}). Für ein einfaches Kompilieren ohne Aktualisierung der Abhängigkeiten genügt \code{./gradlew build}. Die initiale Installation kann einige Minuten dauern (6 min auf Testumgebung\footnote{\label{testenv} Windows 11, 16 Gb RAM, 4 Kerne @ 3.8 GHz}).
+% CHECK: Laufzeiten (Installation, Lang- und Kurzzeitmodul) wurden mit dem Legacy-Framework gemessen.
 
 Nach Änderungen an den Wahlmodellen im Quellcode nach einer Aktualisierung der Modellversion (siehe \cref{sec:download}), sollte dieser Befehl erneut ausgeführt werden.
 Außerdem kann dieser Befehl ein erster Lösungsansatz sein, wenn Probleme auftreten, die z.B. zum Absturz der Simulation führen.
@@ -143,17 +156,21 @@ Nachdem die Software aus \cref{sec:install} erfolgreich installiert wurde, kann 
 Wie bereits beschrieben, muss im Ordner des Beispielmodells eine Kommandozeile geöffnet werden.
 Darin wird mit dem Befehl:
 
-\code{./{}gradlew runLongterm 
+\code{./{}gradlew runLongTerm
 }
 
-\noindent das Langzeitmodul gestartet und die Bevölkerung wird synthetisiert. Dieser Prozess kann je nach Leistung des Rechners einige Minuten dauern (1 min auf Testumgebung\footnoteref{testenv}). Das Ergebnis des Langzeitmoduls befindet sich danach im Ordner \emph{results/long-term}. Auf die einzelnen erzeugten Ergebnisdateien wird in \cref{datenformat-ausgabedaten} näher eingegangen.
+\noindent das Langzeitmodul gestartet (Einstiegspunkt \code{main} in \code{src/main/kotlin/MainLongTerm.kt}) und die Bevölkerung wird synthetisiert. Dieser Prozess kann je nach Leistung des Rechners einige Minuten dauern (1 min auf Testumgebung\footnoteref{testenv}). Das Ergebnis des Langzeitmoduls befindet sich danach im Ordner \emph{results/long-term/demand-data}; zusätzlich werden Ergebnisse im neuen Datenformat in \emph{results/long-term-modernized} abgelegt. Auf die einzelnen erzeugten Ergebnisdateien wird in \cref{datenformat-ausgabedaten} näher eingegangen.
 
 Das Kurzzeitmodul wird analog zum Langzeitmodul auf der Kommandozeile mit dem Befehl:
 
 \code{./{}gradlew runShortTerm
 }
 
-\noindent gestartet. Das Kurzzeitmodul verwendet die synthetisierte Bevölkerung aus dem Langzeitmodul und kann daher erst nach einer erfolgreichen Synthese ausgeführt werden. Wenn am Langzeitmodul Änderungen vorgenommen werden und damit eine neue Bevölkerung generiert wird muss im Anschluss auch das Kurzzeitmodul erneut ausgeführt werden, um die Änderung der Bevölkerung in der Simulation zu reflektieren. Das Kurzzeitmodul kann je nach Leistung des Rechners einige Minuten dauern (2 min auf Testumgebung\footnoteref{testenv}). Die Ergebnisse der Simulation befinden sich ebenfalls im \emph{results} Ordner; genauer im Unterordner \emph{short-term}. Die einzelnen Ergebnisdateien werden in \cref{datenformat-ausgabedaten} genauer beschreiben.
+\noindent gestartet (Einstiegspunkt \code{main} in \code{src/main/kotlin/MainShortTerm.kt}). Das Kurzzeitmodul verwendet die synthetisierte Bevölkerung aus dem Langzeitmodul und kann daher erst nach einer erfolgreichen Synthese ausgeführt werden. Wenn am Langzeitmodul Änderungen vorgenommen werden und damit eine neue Bevölkerung generiert wird muss im Anschluss auch das Kurzzeitmodul erneut ausgeführt werden, um die Änderung der Bevölkerung in der Simulation zu reflektieren. Das Kurzzeitmodul kann je nach Leistung des Rechners einige Minuten dauern (2 min auf Testumgebung\footnoteref{testenv}). Die Ergebnisse der Simulation befinden sich ebenfalls im \emph{results} Ordner; genauer im Unterordner \emph{short-term}. Dort liegen die simulierten Wege (\emph{demandsimulation.csv}), die erzeugten Diagramme (\emph{plots}) sowie ein HTML-Bericht über die ausgeführten Modellschritte. Die einzelnen Ergebnisdateien werden in \cref{datenformat-ausgabedaten} genauer beschreiben.
+
+Beide Module werden in zwei Phasen ausgeführt: zunächst eine Validierungsphase, die z.B. fehlende Eingabedateien erkennt, ohne die eigentliche Berechnung durchzuführen, und anschließend die Ausführungsphase. Für beide Phasen wird auf der Kommandozeile eine Übersicht der Modellschritte und ihres Status ausgegeben (siehe \cref{ch:framework}).
+
+Der Gradle-Task startet die Simulation mit 8 GB Arbeitsspeicher (\code{-Xmx8G}, siehe \code{build.gradle.kts}). Wird die Simulation direkt in IntelliJ gestartet, sollte in der Run-Konfiguration ebenfalls die VM-Option \code{-Xmx8G} gesetzt werden.
 
 \subsection{mobiTopp mit Skripten}
 \label{sec:first_steps_script}
@@ -162,12 +179,14 @@ Das Beispiel Modell enthält \code{run} Skripte (.bat Dateien für Windows-Umgeb
 
 \begin{itemize}
     \item \code{run/compile.sh}: aktualisiert die Abhängikeiten des Projekts und kompiliert den Code
-    \item \code{run/runLongTerm.sh}: führt Langzeitmodul aus und synthetisiert Bevölkerung
-    \item \code{runShortTerm.sh}: führt Kurzzeitmodul aus und simuliert die Verkehrsnachfrage der gesamten Bevölkerung (benötigt eine zuvor synthetisierte Bevölkerung)
+    \item \code{run/long\_term.sh}: führt Langzeitmodul aus und synthetisiert Bevölkerung
+    \item \code{run/short\_term.sh}: führt Kurzzeitmodul aus und simuliert die Verkehrsnachfrage der gesamten Bevölkerung (benötigt eine zuvor synthetisierte Bevölkerung)
 \end{itemize}
 
 
 
+% CHECK: Der folgende (bereits auskommentierte) Abschnitt beschreibt YAML-Konfigurationen und automatisch erzeugte gradle-Tasks des Legacy-Frameworks.
+% CHECK: Im neuen Framework werden Szenarien in Kotlin konfiguriert (Config-Klassen wie RastattConfig in MainShortTerm.kt, z.B. fractionOfPopulation), siehe \cref{ch:framework}.
 % \subsection{Eigene Szenarien ausführen}
 % Um eigene Szenarien des Lang- oder Kurzzeitmoduls zu simulieren, können eigene Konfigurationsdateien im Ordner \emph{config/rastatt} abgelegt werden. 
 % Durch das erneute Ausführen von 
@@ -317,7 +336,7 @@ from pandas import read_csv
 from os.path import join
 
 # Ergebnisordner des Langzeitmoduls
-_path = r"...\output\rastatt\demand-data"
+_path = r"...\mobitopp-tutorial\results\long-term\demand-data"
 
 ### Analyse der Haushalte
 _households = read_csv(join(_path, "household.csv"), sep=";")
@@ -507,9 +526,9 @@ from os.path import join
 import matplotlib
 matplotlib.style.use('fivethirtyeight')
 
-_path = '...mobitopp-rastatt/results'
-_short_term_paht = join(_path, 'long-term')
-_long_term_paht = join(_path, 'short-term')
+_path = '...mobitopp-tutorial/results'
+_short_term_paht = join(_path, 'short-term')
+_long_term_paht = join(_path, 'long-term', 'demand-data')
 
 ### Einstieg (Uebersicht ueber die Daten gewinnen) ####
 _trip_file = join(_short_term_paht,
@@ -607,12 +626,12 @@ modal_split_work = modal_split(_trips[_activityType == 1])
 ### Wegebezogener Modal Split ####
 # Einfache Berechnung
 table(trips$mode)
-table(trips$trips$mode) / nrow(trips)
+table(trips$mode) / nrow(trips)
 
 # Funktion zur Berechnung des Modal Split erstellen
 # Zweck: folgenden Code uebersichtlicher halten
 modal_split <- function(trips_filtered){
-  return(table(trips_filtered$trips$mode) / nrow(trips_filtered))
+  return(table(trips_filtered$mode) / nrow(trips_filtered))
 }
 modal_split(trips)
 
@@ -702,7 +721,7 @@ modal_split_adults = modal_split(_trips_persons[_age >= 18])
 ...
 ### Verschneiden Trip-Tabelle mit Personen-Tabelle ####
 # Personen-Tabelle laden
-path_longterm_output <- ".../rastatt/results/long-term/demand-data"
+path_longterm_output <- ".../mobitopp-tutorial/results/long-term/demand-data"
 persons <- fread(paste(path_longterm_output,
                        "person.csv", sep="/"))
 

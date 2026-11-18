@@ -1,15 +1,644 @@
-\chapter{MobiTopp - Das Framework}
+\chapter{Das mobiTopp-Framework}
+\label{ch:framework}
+\sloppy % long, unbreakable \code{} names; reset with \fussy at the end of the chapter
 
-\section{Allgemeine Projekt Strukturen}
+Dieses Kapitel beschreibt die wichtigsten Konzepte des neuen \mT Frameworks (\code{mobitopp-reengineering}, Version 1.2.0), auf dem das Tutorial-Projekt aufbaut.
+Es geht dabei von den allgemeinen Konzepten über die jeweilige Kotlin-DSL (Domain Specific Language) bis zu Beispielen aus dem Tutorial.
+Behandelt werden:
+\begin{itemize}
+    \item der Aufbau einer Simulation aus \emph{Model Steps} (\cref{sec:fw-modelsteps}),
+    \item die vom Framework bereitgestellten Model Steps (\cref{sec:fw-available-steps}),
+    \item das Einlesen von CSV-Dateien (\cref{sec:fw-csv}),
+    \item Agenten, Events und Zustandsautomaten (\cref{sec:fw-statemachine}),
+    \item die Regeln zur Verkehrsmittelverfügbarkeit (\cref{sec:fw-availability}) und
+    \item die Ausgabe von Ergebnissen als Plots und CSV-Dateien (\cref{sec:fw-results}).
+\end{itemize}
 
-\subsection{Eingabedaten}
+Ausführlichere englischsprachige Beschreibungen der einzelnen Themen befinden sich im Ordner \code{docs/} des Tutorial-Projekts.
 
-\subsection{.gen Dateien - Generierte Wahlmodelle}
-alpha beta alpha gamma
+%==================================================================================================
+\section{Simulationsaufbau mit Model Steps}
+\label{sec:fw-modelsteps}
 
-\subsubsection{Logit Parameter}
-Parameter dateien (.txt): format parameter\textunderscore name = additions + subtraktions - term 
+Eine Simulation wird in \mT in einzelne, nacheinander ausgeführte Arbeitsschritte zerlegt, die sogenannten \emph{Model Steps}.
+Jeder Schritt erledigt genau eine Aufgabe, z.B. Daten laden, Entitäten verändern oder ein Simulationsmodul ausführen.
+Die wichtigsten Eigenschaften dieses Aufbaus sind:
+\begin{itemize}
+    \item \textbf{Sequentielle Ausführung:} Die Schritte werden in der angegebenen Reihenfolge ausgeführt.
+    \item \textbf{Zwei Phasen:} Jede Simulation läuft zuerst im \emph{Validierungs}- und danach im \emph{Ausführungsmodus}.
+    \item \textbf{Kontext:} Die Schritte laufen in einem \emph{Context}, der Zugriff auf Daten, Konfiguration und Reporting bietet.
+    \item \textbf{Reporting:} Für jeden Schritt werden automatisch Erfolge, Warnungen und Fehler protokolliert.
+\end{itemize}
 
-\section{Zufall im Modell}
+\subsection{Simulation, Config und Context}
+\label{sec:fw-simulation}
 
-\section{Verfügbare Modelle im Langzeitmodul}
+Der Einstiegspunkt ist die Klasse \code{Simulation}. Sie erhält ein Konfigurationsobjekt (\emph{Config}) und eine Funktion, die einen neuen Kontext (\emph{Context}) erzeugt.
+In der Methode \code{steps} werden anschließend die Model Steps deklariert (\cref{listing:fw-simulation}).
+
+\begin{itemize}
+    \item \textbf{Config} (im Tutorial \code{RastattConfig}): enthält alle statischen Parameter, z.B. Dateipfade, Zufallsseed, Simulationszeitraum, Einheiten und Code-Pläne. Die Config implementiert dazu Interfaces wie \code{SourceFilesConfig}, \code{SimulationConfig} oder \code{ActivityTypesConfig}.
+    \item \textbf{Context} (im Tutorial \code{RastattContext}): enthält die Zwischenergebnisse der Model Steps, z.B. die geladenen Zonen, Haushalte, Personen und Agenten sowie die Wahlmodelle. Auch der Context implementiert passende Interfaces wie \code{HasZoneRepo} oder \code{HasPersonRepo}.
+\end{itemize}
+
+Welche Interfaces Config und Context implementieren müssen, ergibt sich aus den verwendeten Model Steps.
+Fehlt ein Interface, meldet bereits der Kotlin-Compiler einen Fehler.
+Der Context wird als Funktion übergeben, damit die Simulation für die Validierungs- und die Ausführungsphase jeweils einen frischen Context erzeugen kann.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+fun main(args: Array<String>) {
+    Simulation(RastattConfig()) {
+        RastattContext()
+    }.steps {
+        loadImpedance()
+
+        zones(sealed = true) {
+            loadZones(zoneCsv())
+        }
+
+        households {
+            loadHouseholds(householdCsv())
+            filterFractionOfPopulation()
+            assignHouseholdLocation()
+        }
+        // ...
+        simulate()
+        writeTrips()
+        createHtmlReport()
+    }
+}
+\end{minted}
+\caption{Aufbau einer Simulation aus Model Steps (gekürzt aus \code{MainShortTerm.kt})}
+\label{listing:fw-simulation}
+\end{listing}
+
+\subsection{Validierungs- und Ausführungsphase}
+\label{sec:fw-phases}
+
+Um Fehler möglichst früh zu finden, läuft jede Simulation in zwei Phasen:
+\begin{enumerate}
+    \item \textbf{Validierung:} Alle Schritte werden im Validierungsmodus durchlaufen. Rechenintensive Logik wird übersprungen, stattdessen werden offensichtliche Fehler gesucht, z.B. fehlende Dateien, fehlende CSV-Spalten, ungültige Parameter oder nicht versiegelte Repositories. Wird dabei ein \emph{Fehler} gemeldet, bricht die Simulation ab, bevor die Ausführungsphase beginnt.
+    \item \textbf{Ausführung:} War die Validierung erfolgreich, wird der Context zurückgesetzt und alle Schritte werden erneut, diesmal im Ausführungsmodus, durchlaufen. Erst jetzt wird die eigentliche Simulationslogik ausgeführt.
+\end{enumerate}
+So fällt z.B. ein falscher Dateipfad im letzten Ausgabeschritt bereits nach wenigen Sekunden auf und nicht erst nach einer mehrstündigen Simulation.
+
+\subsection{Reporting von Fehlern und Warnungen}
+\label{sec:fw-report}
+
+Jeder Model Step protokolliert seinen Status automatisch im Context.
+Dabei werden vier Stufen unterschieden:
+\begin{itemize}
+    \item \textbf{Success:} Der Schritt wurde wie erwartet abgeschlossen.
+    \item \textbf{Normal:} Informative Meldungen.
+    \item \textbf{Warning:} Mögliche Probleme, die die Simulation nicht stoppen (z.B. Inkonsistenzen in den Daten).
+    \item \textbf{Error:} Kritische Fehler. In der Validierung verhindern sie die Ausführung, in der Ausführung kennzeichnen sie einen fehlgeschlagenen Lauf.
+\end{itemize}
+Am Ende jeder Phase wird eine Zusammenfassung aller Schritte auf der Konsole ausgegeben.
+Der Schritt \code{createHtmlReport()} schreibt zusätzlich einen HTML-Report mit allen Meldungen, Laufzeiten und Plots in das Ergebnisverzeichnis.
+Für eigene Prüfungen stellt das Framework Hilfsfunktionen wie \code{validateCondition}, \code{validateNoException}, \code{validateFileReadAccess} und \code{validateFileWriteAccess} bereit.
+% CHECK: exact signatures of the validation helpers (validateCondition is defined as Context member function in core.modelsteps; validateFileReadAccess is only used privately in LoadRoadNetworkStep.kt).
+
+\subsection{Eigene Model Steps}
+\label{sec:fw-own-steps}
+
+Der grundlegende Baustein ist die Funktion \code{modelStep}.
+Sie erhält einen Namen, eine (optionale) Liste von Validierungsprüfungen und den eigentlichen Ausführungsblock.
+Im Validierungsmodus werden nur die Prüfungen ausgeführt, im Ausführungsmodus nur der Block.
+Alle weiteren Model Steps des Frameworks bauen intern auf \code{modelStep} auf; eigene Schritte sollten das ebenfalls tun.
+
+\begin{minted}{kotlin}
+fun <C : Context> C.modelStep(
+    name: String,
+    validation: Validation<C> = emptyList(),
+    execution: C.() -> Unit,
+)
+\end{minted}
+
+Ein einfaches Beispiel ist der Schritt, der im Tutorial alle simulierten Aktivitäten in eine CSV-Datei schreibt (siehe \cref{sec:fw-csv-output}):
+\begin{minted}{kotlin}
+modelStep("write activities") {
+    persons().asSequence()
+        .flatMap { it.schedule.pastActivities() }
+        .logAsCsv("simulated_activities.csv", "zone", "purpose") {
+            log(it.location.zoneId.value, it.type)
+        }
+}
+\end{minted}
+
+Die Variante \code{repositoryDependentStep} stellt zusätzlich sicher, dass bestimmte Repositories \emph{versiegelt} (sealed), also unveränderlich, sind, bevor der Schritt ausgeführt wird.
+So kann sich ein Schritt darauf verlassen, dass sich die Daten, von denen er abhängt, nicht mehr ändern.
+
+\subsection{Repository-Scopes und Komfortfunktionen}
+\label{sec:fw-scopes}
+
+Die Entitäten der Simulation (Zonen, Haushalte, Personen, Fahrzeuge, \dots) werden in \emph{Repositories} verwaltet.
+Funktionen wie \code{zones \{\}}, \code{households \{\}} oder \code{persons \{\}} öffnen einen Scope für das jeweilige veränderbare Repository (intern über \code{mutableRepositoryScope}).
+Mit \code{sealed = true} wird das Repository nach dem Scope versiegelt.
+
+Innerhalb eines solchen Scopes stehen Komfortfunktionen zur Verfügung, die den \code{modelStep}-Rahmen bereits enthalten (\cref{tab:fw-scope-steps}).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}llp{9cm}@{}}
+\toprule
+\textbf{Funktion} & \textbf{Ebene} & \textbf{Beschreibung} \\
+\midrule
+\code{mutatingStep} & -- & Prüft, dass das Repository nicht versiegelt ist. \\
+\code{addResourceStep} & Sammlung & Fügt Entitäten aus einer \code{Resource} hinzu. \\
+\code{addCsvResourceStep} & Sammlung & Wie \code{addResourceStep}, für eine \code{CsvResource}. \\
+\code{loadCsvStep} & Sammlung & Erzeugt die \code{CsvResource} aus Pfad, Parser und Trennzeichen. \\
+\code{updateEachStep} & Element & Verändert jedes Element. \\
+\code{updateBulkStep} & Sammlung & Verändert alle Elemente gemeinsam. \\
+\code{transformEachStep} & Element & Ersetzt jedes Element (oder entfernt es bei \code{null}). \\
+\code{transformBulkStep} & Sammlung & Ersetzt Elemente auf Basis der gesamten Sammlung. \\
+\code{filterStep} & Sammlung & Entfernt Elemente, die ein Prädikat nicht erfüllen. \\
+\code{forEachStep} & Element & Nur lesender Zugriff auf jedes Element. \\
+\code{forAllStep} & Sammlung & Nur lesender Zugriff auf die gesamte Sammlung. \\
+\bottomrule
+\end{tabular}
+\caption{Komfortfunktionen innerhalb eines Repository-Scopes}
+\label{tab:fw-scope-steps}
+\end{table}
+
+\cref{listing:fw-households} zeigt, wie diese Funktionen kombiniert werden können.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+households(sealed = true) {
+    // Haushalte aus der in der Config angegebenen CSV-Datei laden
+    loadHouseholds(householdCsv())
+
+    // nur Haushalte mit positivem Einkommen behalten
+    filterStep("Filter positive income") { h ->
+        h.incomePerMonth > 0.euros
+    }
+
+    // jedes Element einzeln veraendern
+    updateEachStep("Set base income") { h ->
+        h.incomePerMonth = 1500.euros
+    }
+
+    // alle Elemente gemeinsam veraendern
+    updateBulkStep("Normalize incomes") { households ->
+        val mean = households.map { it.incomePerMonth.euros }.average().euros
+        households.forEach { it.incomePerMonth = mean }
+    }
+
+    // nur lesend: Anzahl ausgeben
+    forAllStep("Log household count") { households ->
+        println("Final count: ${households.size} households.")
+    }
+}
+\end{minted}
+\caption{Repository-Scope mit Komfortfunktionen am Beispiel der Haushalte}
+\label{listing:fw-households}
+\end{listing}
+% CHECK: field name incomePerMonth on MutableHousehold (taken from docs/model_steps.md, not verified against 1.2.0).
+
+%==================================================================================================
+\section{Verfügbare Model Steps}
+\label{sec:fw-available-steps}
+
+Das Framework stellt in den Paketen \code{application.steps.parser} und \code{application.steps.model} fertige Model Steps bereit.
+Die folgende Übersicht ist nicht vollständig; eine ausführliche Liste mit den jeweiligen Anforderungen an Config und Context befindet sich in \code{docs/model\_step\_implementations.md}.
+
+\subsection{Entitäten laden}
+\label{sec:fw-load}
+
+Für jede Entität gibt es nach demselben Muster einen Scope, einen Lade-Schritt und eine Funktion, die die Datenquelle (\code{Resource}) beschreibt (\cref{tab:fw-load-steps}).
+Die Resource-Funktionen lesen Pfad und Trennzeichen standardmäßig aus der Config und legen beim ersten Lesen einen binären Cache an (im Tutorial unter \code{results/short-term/cache}), der spätere Läufe beschleunigt.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Entität} & \textbf{Scope} & \textbf{Lade-Schritt} & \textbf{Resource} \\
+\midrule
+Zonen & \code{zones} & \code{loadZones} & \code{zoneCsv} \\
+Sharing-Anbieter & \code{sharingProviders} & \code{loadSharingProviders} & \code{bikeSharingProviderCsv}, \dots \\
+DRT-Anbieter & \code{drtProviders} & \code{loadDrtProviders} & \code{ridePoolingProviderCsv} \\
+Haushalte & \code{households} & \code{loadHouseholds} & \code{householdCsv} \\
+Personen & \code{persons} & \code{loadPersons} & \code{personCsv} \\
+Aktivitäten & \code{plannedActivities} & \code{loadActivities} & \code{plannedActivityCsv} \\
+Feste Ziele & -- & \code{fixedDestinations} & \code{fixedDestinationCsv} \\
+Pkw & \code{cars} & \code{loadCars} & \code{carCsv} \\
+\bottomrule
+\end{tabular}
+\caption{Model Steps zum Laden von Entitäten aus CSV-Dateien}
+\label{tab:fw-load-steps}
+\end{table}
+
+Zusätzlich gibt es Varianten zum Lesen und Schreiben eines eigenen Binärformats (z.B. \code{loadZonesFromBinary}, \code{writeHouseholdBinary}).
+Weitere Eingabedaten werden mit den folgenden Schritten geladen:
+\begin{itemize}
+    \item \code{loadImpedance()}: Reisezeit-, Kosten- und Distanzmatrizen aus den in der Config angegebenen Pfaden.
+    \item \code{loadTeleportation()}: ein Impedanzmodell ohne Kosten und mit minimaler Dauer und Distanz, nützlich zum Testen.
+    \item \code{loadVisumNetwork(file)}: ein Straßennetz aus einer Visum-\code{.net}-Datei.
+    \item \code{loadAttractivenessModelFromCsv()}: die Attraktivitäten der Zonen je Aktivitätstyp.
+\end{itemize}
+
+\paragraph{Anpassen der Parser.}
+Die Standard-Parser erwarten bestimmte Spaltennamen. Weichen die eigenen Eingabedaten davon ab, kann der Parser angepasst werden.
+Im Tutorial wird so die Spaltenzuordnung der Bikesharing-Stationen angepasst (\cref{listing:fw-custom-parser}).
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+sharingProviders(sealed = true) {
+    loadSharingProviders(
+        bikeSharingProviderCsv(
+            parser = bikeSharingProviderStationParser {
+                columns = SharingProviderByStationCsvColumns(
+                    provider = "system",
+                    numVehicles = "num_vehicles",
+                    zone = "zoneId",
+                    uid = "zoneId",
+                    name = "zoneId"
+                )
+                zonesByFoot = zonesByFootInRadius(500.meters)
+            }
+        )
+    )
+}
+\end{minted}
+\caption{Angepasster CSV-Parser für Bikesharing-Stationen (aus \code{MainShortTerm.kt})}
+\label{listing:fw-custom-parser}
+\end{listing}
+
+\subsection{Modellschritte}
+\label{sec:fw-model}
+
+Die folgenden Schritte führen Modelle oder Algorithmen auf den geladenen Daten aus:
+\begin{itemize}
+    \item \code{filterFractionOfPopulation()}: behält nur einen Anteil der Haushalte (\code{fractionOfPopulation} aus der Config), z.B. für schnellere Testläufe.
+    \item \code{assignHouseholdLocation()}: weist jedem Haushalt eine Wohnkoordinate in der Nähe des Zonenschwerpunkts zu.
+    \item \code{assignMainCarUsers()}: bestimmt die Hauptnutzer der Haushalts-Pkw.
+    \item \code{addDrtMembershipsIf \{ person, provider -> \dots \}}: fügt Personen Mitgliedschaften bei On-Demand-Anbietern (DRT) hinzu.
+    \item \code{newDrtProvider \{\}} und \code{simpleDrtAlgorithm(\dots)}: legen einen DRT-Anbieter an und konfigurieren einen einfachen, matrixbasierten Dispositionsalgorithmus.
+    \item \code{loadDestinationChoiceModel(\dots)}: legt das Zielwahlmodell fest.
+    \item \code{loadAvailabilityModel()} bzw. \code{loadCustomAvailabilityModel \{\}}: legt das Modell der Verkehrsmittelverfügbarkeit fest (\cref{sec:fw-availability}).
+    \item \code{buildSimulationAgents(\dots)}: erzeugt aus den Personen- und DRT-Daten die Agenten der Simulation, inklusive ihrer Zustandsautomaten (\cref{sec:fw-statemachine}).
+    \item \code{simulate()}: führt die agentenbasierte Simulation aus, standardmäßig parallel.
+\end{itemize}
+
+\subsection{Ergebnisse}
+\label{sec:fw-result-steps}
+
+\code{writeTrips()} schreibt alle simulierten Wege in eine CSV-Datei (\code{demandsimulation.csv} im Ergebnisverzeichnis),
+\code{addPlot \{\}} erzeugt Diagramme (\cref{sec:fw-plots}) und
+\code{createHtmlReport()} fasst die Meldungen und Plots aller Schritte in einem HTML-Report zusammen.
+
+%==================================================================================================
+\section{CSV-Dateien lesen}
+\label{sec:fw-csv}
+
+CSV-Dateien sind die häufigste Art von Eingabedaten in \mT.
+Das Framework trennt dabei das \emph{Lesen} der Datei (\code{CsvReader}) vom \emph{Umwandeln} der Zeilen in Objekte (\code{CsvParser}).
+
+\subsection{CsvReader und Row}
+\label{sec:fw-csv-reader}
+
+Ein \code{CsvReader} stellt die Spaltennamen, die Anzahl der Zeilen, eine Beschreibung der Datenquelle (für aussagekräftige Fehlermeldungen) und vor allem eine Sequenz von Zeilen (\code{Row}) bereit.
+Die Standardimplementierung \code{DefaultCsvReader} liest beim Erzeugen nur den Kopf der Datei und zählt die Zeilen; die Zeilen selbst werden erst beim Durchlaufen der Sequenz gelesen (\emph{lazy}).
+Das Standard-Trennzeichen ist das Semikolon; Trennzeichen innerhalb doppelter Anführungszeichen werden ignoriert.
+
+Werte einer Zeile werden über den Spaltennamen oder -index abgefragt und optional umgewandelt:
+\begin{minted}{kotlin}
+val value: String = row("column_name")
+val other: Int = row("other_column", String::toInt)
+val third: Int = row.valueAt(4, String::toInt)
+\end{minted}
+
+\subsection{CsvParser}
+\label{sec:fw-csv-parser}
+
+Ein \code{CsvParser} wandelt jede Zeile in ein Objekt des Zieltyps um.
+Liefert die Umwandlung \code{null}, wird die Zeile verworfen und abhängig von der gewählten Fehlerbehandlung (\code{ErrorHandling}, im Tutorial in der Config auf \code{THROW} gesetzt) eine Meldung ausgegeben oder eine Exception geworfen.
+Für häufige Datentypen gibt es typisierte Spaltenzugriffe (\cref{listing:fw-csv-parser}).
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+val parser = CsvParser<Entity> { row ->
+    Entity(
+        name = row("name"),
+        count = row.int("count"),
+        weight = row.double("weight"),
+        active = row.boolean("active"),
+        share = row.share("share"),          // Wert in [0,1]
+        distance = row.kilometers("dist"),
+        price = row.euros("price"),
+        mode = row.decode("mode", decoder),  // Code-Plan-Wert dekodieren
+    )
+}
+
+parser.parse("test.csv")  // Sequence<Entity>
+\end{minted}
+\caption{Ein eigener CSV-Parser mit typisierten Spalten}
+\label{listing:fw-csv-parser}
+\end{listing}
+% CHECK: Row.share / Row.kilometers / Row.boolean / Row.decode exist as listed in docs/csv_parsing.md (Row.int, Row.double and Row.euros were verified in utils/csv/CsvColumnTypes.kt).
+
+Für Spezialfälle gibt es weitere Parser:
+\begin{itemize}
+    \item \code{SingleColumnParser}: liest nur eine Spalte, mit genaueren Fehlermeldungen.
+    \item \code{CsvPairParser}: kombiniert einen Schlüssel- und einen Wert-Parser zu Paaren.
+    \item \code{DefaultMapCsvParser} bzw. \code{MapMergeCsvParser}: erzeugen eine \code{Map}; bei nicht eindeutigen Schlüsseln sammelt \code{MapMergeCsvParser} alle Werte in einer Liste.
+\end{itemize}
+% CHECK: CsvPairParser name (not verified in 1.2.0 sources).
+
+%==================================================================================================
+\section{Agenten, Events und Zustandsautomaten}
+\label{sec:fw-statemachine}
+
+Die Kurzzeitsimulation in \mT ist ereignisbasiert: \emph{Agenten} verarbeiten \emph{Events} und wechseln dabei zwischen \emph{Zuständen}.
+Das Verhalten eines Agenten wird durch einen Zustandsautomaten (\emph{State Machine}) beschrieben.
+
+\subsection{Grundkonzepte}
+\label{sec:fw-sm-concepts}
+
+\begin{itemize}
+    \item \textbf{Agenten} (\code{Agent<M>}) sind die Akteure der Simulation, z.B. Personen, private Pkw, Sharing-Stationen oder DRT-Anbieter. Ein \code{StateBasedAgent} nutzt einen Zustandsautomaten, um sein Verhalten zu steuern. Agenten haben zwei zentrale Methoden: \code{init()} erzeugt die ersten Events, \code{processEvent(event)} verarbeitet ein Event und erzeugt daraufhin neue Events.
+    \item \textbf{Events} transportieren eine \textbf{Nachricht} (\code{Message}) von einem Sender- zu einem Empfänger-Agenten, mit Sende- und Empfangszeitpunkt.
+    \item \textbf{Zustände} legen fest, wie ein Agent auf Nachrichten reagiert und wann er in einen anderen Zustand wechselt. Zu jedem Zustand gehört eine \code{StateData}-Klasse, die mindestens die aktuelle Zeit und den Agenten enthält.
+\end{itemize}
+
+Die Personen-Agenten des Tutorials verwenden den vom Framework mitgelieferten Automaten \code{personStateMachine}, der an \code{buildSimulationAgents} übergeben wird (\cref{sec:fw-model}).
+Er beschreibt z.B., dass eine Person nach einer Aktivität ein Ziel und ein Verkehrsmittel wählt, den Weg zurücklegt und anschließend die nächste Aktivität beginnt.
+
+\subsection{Die State-Machine-DSL}
+\label{sec:fw-sm-dsl}
+
+Zustandsautomaten werden mit der Funktion \code{stateMachine} definiert.
+Es gibt vier Arten von Zuständen:
+\begin{itemize}
+    \item \code{start(...)}: der Startzustand,
+    \item \code{state(...)}: ein reaktiver Zustand, der auf Nachrichten wartet,
+    \item \code{transState(...)}: ein transitorischer Zustand, der sofort mit \code{next \{\}} in einen anderen Zustand wechselt,
+    \item \code{finState(...)}: ein Endzustand.
+\end{itemize}
+
+Reaktive Zustände reagieren auf Nachrichten mit \code{on(...)} (ohne Zustandswechsel) oder \code{transitionOn(...)} (mit möglichem Zustandswechsel; \code{null} bedeutet kein Wechsel).
+Zusätzlich gibt es bedingte Übergänge mit \code{transitionIf} und Rückfall-Übergänge mit \code{checkTransition}.
+In allen Blöcken steht ein \code{send}-Objekt zur Verfügung, mit dem Nachrichten verschickt werden:
+\code{send(message, to, at)} plant eine Nachricht zu einem späteren Zeitpunkt ein, \code{send.now(message, to)} verschickt sie sofort.
+
+Mit den Annotationen \code{@StateCalled} und \code{@MessageCalled} wird für Zustands- und Nachrichtenklassen Code generiert: eine Eigenschaft für den Typ (z.B. \code{RedLight}) und eine Fabrikfunktion (z.B. \code{redLight()}).
+Damit werden die Definitionen kürzer und typsicher.
+\cref{listing:fw-trafficlight} zeigt ein einfaches Beispiel für eine Ampel.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+@MessageCalled("ChangeLight")
+object ChangeLightMessage : TrafficLightMessage()
+
+@StateCalled("RedLight")
+class RedLightData(time: AbsoluteTime, override val agent: TrafficLightAgent) : BaseStateData(time)
+// ... YellowLightData, GreenLightData analog
+
+val trafficLight = stateMachine<TrafficLightAgent>("TrafficLight") {
+    start(RedLight, ::redLight) { send ->
+        send(changeLight(), self, time + 30.seconds)   // naechster Wechsel
+    }.transitionOn(ChangeLight) { _, _ ->
+        yellowLight()
+    }
+
+    state(YellowLight) { send ->
+        send(changeLight(), self, time + 3.seconds)
+    }.transitionOn(ChangeLight) { _, _ ->
+        greenLight()
+    }
+
+    state(GreenLight) { send ->
+        send(changeLight(), self, time + 27.seconds)
+    }.transitionOn(ChangeLight) { _, _ ->
+        redLight()
+    }
+}
+\end{minted}
+\caption{Zustandsautomat einer Ampel}
+\label{listing:fw-trafficlight}
+\end{listing}
+
+\subsection{Zustandsautomaten visualisieren}
+\label{sec:fw-sm-plantuml}
+
+Um das konfigurierte Verhalten zu überprüfen, können die während einer Simulation besuchten Zustände und verschickten Nachrichten aufgezeichnet und als PlantUML-Diagramme ausgegeben werden.
+Dazu wird eine \code{StateMachineFactory} mit \code{withRecording()} umhüllt:
+\begin{minted}{kotlin}
+val recordingFactory = personStateMachine.withRecording()
+
+RecordingStateMachine.recordInteractions()   // optional: einzelne Interaktionen aufzeichnen
+// ... simulieren ...
+val interactions = RecordingStateMachine.stopRecordingInteractions()
+
+RecordingStateMachine.stateMachineUsage.renderAsPumlStateCharts()
+\end{minted}
+% CHECK: personStateMachine is a StateMachineFactory (it is passed to buildSimulationAgents in MainShortTerm.kt) and stateMachineUsage / interactionRecorder property names on RecordingStateMachine.
+
+\begin{itemize}
+    \item \textbf{Zustandsdiagramme} zeigen aggregiert über alle Agenten alle besuchten Zustände, die Übergänge mit der Anzahl ihrer Vorkommen und die mittlere Verweildauer (\cref{fig:fw-statechart}).
+    \item \textbf{Timing-Diagramme} (\code{renderAsPumlTimingDiagram}) und \textbf{Sequenzdiagramme} (\code{renderAsPumlSequenceDiagram}) zeigen die aufgezeichneten Interaktionen eines einzelnen Agenten und seiner Kommunikationspartner über die Zeit. Da diese Aufzeichnung viel Speicher benötigt, wird sie explizit ein- und ausgeschaltet.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.8\textwidth]{example_statemachine}
+\caption{Beispiel eines aus der Simulation erzeugten Zustandsdiagramms}
+\label{fig:fw-statechart}
+\end{figure}
+
+%==================================================================================================
+\section{Verkehrsmittelverfügbarkeit}
+\label{sec:fw-availability}
+
+Bevor ein Agent für einen Weg ein Verkehrsmittel wählt, muss bekannt sein, welche Verkehrsmittel überhaupt möglich sind:
+Ohne Führerschein kann niemand Auto fahren, ein zu Hause abgestelltes Fahrrad steht bei der Arbeit nicht zur Verfügung und Bikesharing ist nur möglich, wenn eine Station mit freiem Rad in Laufweite liegt.
+Diese Fragen beantwortet das regelbasierte Verfügbarkeitsmodell.
+
+\subsection{Die drei Verfügbarkeitsstufen}
+\label{sec:fw-av-stages}
+
+Die Verfügbarkeit wird je Verkehrsmittel in drei aufeinander aufbauenden Stufen geprüft (\cref{tab:fw-av-stages}).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lp{5.5cm}p{6.5cm}@{}}
+\toprule
+\textbf{Stufe} & \textbf{Frage} & \textbf{Beispiel} \\
+\midrule
+statisch (\code{staticRule}) & Kann die Person das Verkehrsmittel grundsätzlich nutzen? & Führerschein und Pkw im Haushalt; Mitgliedschaft bei einem Sharing-Anbieter \\
+Anbieter (\code{providerRule}) & Ist es in der aktuellen Situation verfügbar, und welche Anbieter sind betroffen? & Der Agent ist zu Hause, wo der Pkw steht; eine geöffnete Station ist in Laufweite \\
+Ressource (\code{resourceRule}) & Welche konkrete Ressource wird genutzt? & Der beste freie Pkw des Haushalts; die nächste Station mit freiem Fahrzeug \\
+\bottomrule
+\end{tabular}
+\caption{Die drei Stufen der Verkehrsmittelverfügbarkeit}
+\label{tab:fw-av-stages}
+\end{table}
+
+Die Aufteilung erlaubt es, die Stufen zu unterschiedlichen Zeitpunkten zu nutzen: Die Zielwahl kann z.B. für jedes mögliche Ziel günstig die Anbieter-Verfügbarkeit prüfen, während die aufwändigere Ressourcen-Prüfung nur einmal für das gewählte Ziel erfolgt.
+
+\paragraph{Anbieter.}
+Manche Verkehrsmittel hängen von Ressourcen ab, die sich mehrere Agenten teilen, z.B. die Pkw eines Haushalts oder die Fahrzeuge einer Sharing-Station.
+Die Anbieter-Stufe gibt deshalb zurück, welche Anbieter von der Wahl betroffen sind.
+Bei paralleler Simulation werden diese Anbieter vor der Ressourcen-Prüfung gesperrt, damit nicht zwei Agenten dasselbe Fahrzeug nehmen.
+
+\paragraph{Ressourcen.}
+Die Ressourcen-Stufe liefert eine \code{ModeResource} (oder \code{null}, wenn das Verkehrsmittel nicht verfügbar ist), z.B. \code{CarResource}, \code{BikeResource} oder \code{SharingFreeResource}.
+Gibt eine Ressource am Ende eines Weges nicht frei (z.B. der Pkw steht noch bei der Arbeit), nutzt der Agent sie auch für den nächsten Weg, ohne erneute Verkehrsmittelwahl.
+So bilden sich \emph{wohnortgebundene} Verkehrsmittel ab: Wer mit dem Auto losfährt, kommt auch mit dem Auto zurück.
+
+\subsection{Die Regel-DSL}
+\label{sec:fw-av-dsl}
+
+Die Regeln werden mit \code{availabilityRules \{\}} definiert, je Verkehrsmittel eine Kette aus den drei Stufen.
+Jeder Block hat Zugriff auf die Eingaben der Stufe (z.B. \code{person}, \code{agent}, \code{time}, \code{destination}) und auf Hilfsfunktionen.
+\code{simpleAvailabilityOf(mode)} definiert ein Verkehrsmittel, das immer verfügbar ist und keine Ressource benötigt.
+Mit \code{help()} kann während der Entwicklung ausgegeben werden, welche Eigenschaften und Funktionen im nächsten Block zur Verfügung stehen, z.B. \code{availabilityOf(car).help()}.
+
+\cref{listing:fw-availability} zeigt einen Auszug aus den Regeln des Tutorials (\code{mode/ModeAvailabilityRules.kt}).
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+fun tutorialModeAvailabilityRules(impedance: () -> Impedance) = availabilityRules {
+    // immer verfuegbar, kein Fahrzeug noetig
+    simpleAvailabilityOf(pedestrian)
+
+    // Fuehrerschein und Pkw im Haushalt; wohnortgebunden, der Haushalt ist der Anbieter
+    availabilityOf(car).staticRule {
+        person.hasLicense && person.household.cars.isNotEmpty()
+    }.providerRule {
+        homeBasedVehicleRule(useProvider = true)
+    }.resourceRule {
+        characteristics.person.getBestCarOrNull()?.let { vehicle ->
+            CarResource(car, vehicle)
+        }
+    }
+
+    // One-Way-Bikesharing: Station in Laufweite von Start und Ziel, mit freiem Rad
+    availabilityOf(bikesharing).staticRule {
+        person.sharingMemberships.any { it.mode == mode }
+    }.providerRule {
+        sharingProviders.checkOperatingHours()
+            .stations()
+            .checkAgentInFootZones()
+            .checkDestinationInFootZones()
+            .checkAnyAvailable()
+    }.resourceRule {
+        sharingProviders.checkOperatingHours()
+            .stations()
+            .checkVehiclesAvailable()
+            .checkAgentInFootZones()
+            .selectMinDistOneWaySharing(pedestrian, impedance())
+    }
+}
+\end{minted}
+\caption{Verfügbarkeitsregeln des Tutorials (Auszug)}
+\label{listing:fw-availability}
+\end{listing}
+
+Zu beachten ist:
+\begin{itemize}
+    \item Für jedes Verkehrsmittel der Wahlmenge muss eine Regel definiert sein, sonst bricht die Simulation mit einem Fehler ab.
+    \item Die Anbieter-Stufe prüft automatisch zuerst die statische Regel und schließt Verkehrsmittel aus, wenn der Agent noch an die Ressource eines anderen Verkehrsmittels gebunden ist.
+    \item Die Impedanz wird als Funktion (\code{() -> Impedance}) übergeben, da sie erst durch einen Model Step geladen wird, nachdem der Context erstellt wurde.
+    \item Für häufige Fälle gibt es vordefinierte Regeln, z.B. \code{defaultCarAvailability(car)}, \code{defaultBikeRule(bike)}, \code{defaultSharingStationRules(\dots)}, \code{defaultSharingFloatingRules(\dots)} und \code{defaultDrtRules(drt)}.
+\end{itemize}
+
+Das Modell wird entweder mit dem Model Step \code{loadCustomAvailabilityModel \{\}} bzw. \code{loadAvailabilityModel()} (Standardregeln) gesetzt oder direkt der Eigenschaft \code{modeAvailability} des Context zugewiesen.
+% CHECK: MainShortTerm.kt currently still assigns PlaceholderProvider rules (all modes always available); tutorialModeAvailabilityRules is defined but not wired in yet.
+Eine ausführliche Beschreibung aller Hilfsfunktionen befindet sich in \code{docs/availability\_rule\_system.md}.
+
+%==================================================================================================
+\section{Ergebnisse: Plots und CSV-Ausgaben}
+\label{sec:fw-results}
+
+\subsection{Plots}
+\label{sec:fw-plots}
+
+Mit dem Model Step \code{addPlot \{\}} werden Diagramme erzeugt und als PNG-Datei in das Ergebnisverzeichnis geschrieben (standardmäßig in den Unterordner \code{plots}, z.B. \code{results/short-term/plots/}).
+Ein anderer Unterordner kann als Parameter angegeben werden, z.B. \code{addPlot("by\_mode") \{ \dots \}}.
+Die Plots erscheinen außerdem im HTML-Report.
+
+Innerhalb von \code{addPlot} wird ein Plot mit einer DSL in vier Schritten beschrieben:
+\begin{enumerate}
+    \item \textbf{Daten wählen:} \code{forData \{ \dots \}} legt die Datensätze fest, z.B. \code{personLegs()} (alle simulierten Wegeetappen) oder \code{households()}.
+    \item \textbf{Gruppieren} (optional): \code{groupBy \{ \dots \}} bildet je Gruppe eine eigene Linie bzw. einen eigenen Balkenstapel, z.B. je Verkehrsmittel.
+    \item \textbf{Werte bilden:} \code{count \{ x \}} zählt Datensätze je x-Wert. Alternativ wird mit \code{plot \{ y \}}, \code{plotMeanOf}, \code{plotSumOf}, \code{plotMedianOf}, \code{summarize} (für Boxplots) usw. ein y-Wert gewählt und mit \code{over \{ x \}} die x-Achse festgelegt.
+    \item \textbf{Transformieren und darstellen:} \code{sortX}, \code{sortGroups}, \code{fillMissingXValues}, \code{normalizeByGroup()} (Anteile je Gruppe) oder \code{normalizeByX()} (Anteile je x-Wert), anschließend \code{asHistogram}, \code{asLinePlot}, \code{asBoxPlot} oder \code{asScatterPlot} mit Name, Achsenbeschriftungen und Farben.
+\end{enumerate}
+
+Der Name (\code{name}) bestimmt Titel und Dateiname des Plots (Leerzeichen werden durch Unterstriche ersetzt).
+\cref{listing:fw-plots} zeigt zwei Plots aus dem Tutorial.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+// Wege je 5 Minuten, eine Linie je Verkehrsmittel
+addPlot {
+    forData {
+        personLegs()
+    }.groupBy {
+        it.leg.transportType
+    }.count {
+        it.leg.startTime.roundToMultipleOf(5.minutes)
+    }.sortX {
+        Ordering.Ascending()
+    }.asLinePlot {
+        name = "timeline by mode"
+        xAxisLabel = "time"
+        yAxisLabel = "trip count"
+        coloring = { modeStringColor(it.description) }
+    }
+}
+
+// Modal Split als Histogramm
+addPlot {
+    forData {
+        personLegs()
+    }.count {
+        it.leg.transportType
+    }.normalizeByGroup().asHistogram {
+        name = "modal split"
+        xAxisLabel = "mode"
+    }
+}
+\end{minted}
+\caption{Plots aus \code{MainShortTerm.kt}}
+\label{listing:fw-plots}
+\end{listing}
+
+Für Verteilungen über Distanzen o.Ä. können Werte mit \code{asBins} und \code{mapToBins} in Klassen eingeteilt werden; ein Beispiel ist der Plot \glqq distance distribution\grqq{} in \code{MainShortTerm.kt}.
+Mit \code{compareTo \{ \dots \}} können zudem zwei Datensätze, z.B. Simulationsergebnisse und Erhebungsdaten, in einem Plot verglichen werden; die Vergleichsdaten werden dann gestrichelt bzw. umrandet dargestellt.
+Farben stehen in \code{ColorPallets.kt} bereit, z.B. die KIT-Farben (\code{KIT\_GREEN}, \dots) und \code{modeStringColor} für Verkehrsmittel.
+
+\subsection{Eigene CSV-Ausgaben}
+\label{sec:fw-csv-output}
+
+Für eigene Auswertungen stellt das Tutorial-Projekt in \code{util/CsvLogger.kt} die Funktionen \code{logCsv} und \code{logAsCsv} bereit.
+Sie schreiben eine Sequenz von Datensätzen zeilenweise in eine CSV-Datei mit Semikolon als Trennzeichen:
+Die erste Zeile enthält die angegebenen Spaltennamen, anschließend wird der Block für jedes Element ausgeführt und erzeugt genau eine Zeile.
+Innerhalb des Blocks werden die Werte mit \code{log(\dots)} hinzugefügt; \code{log} darf mehrfach aufgerufen werden.
+Werden mehr Werte geloggt als Spalten vorhanden sind, bricht der Schritt mit einem Fehler ab; fehlende Werte bleiben leer.
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+modelStep("write activities") {
+    persons().asSequence()
+        .flatMap { it.schedule.pastActivities() }
+        .logAsCsv(
+            "simulated_activities.csv",
+            "location_x", "location_y", "zone", "purpose", "start_sim_sec", "duration_min"
+        ) {
+            val position = it.location.position
+            log(position.x, position.y, it.location.zoneId.value)
+            log(it.type, it.startTime.secondsSinceStart, it.duration.minutes)
+        }
+}
+\end{minted}
+\caption{Simulierte Aktivitäten als CSV-Datei ausgeben}
+\label{listing:fw-logcsv}
+\end{listing}
+
+Der Dateiname ist relativ zum Arbeitsverzeichnis; um die Datei im Ergebnisverzeichnis abzulegen, kann z.B. \code{"results/short-term/simulated\_activities.csv"} angegeben werden.
+
+\fussy
