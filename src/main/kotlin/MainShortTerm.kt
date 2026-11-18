@@ -61,6 +61,7 @@ import edu.kit.ifv.application.steps.parser.csv.loadPersons
 import edu.kit.ifv.application.steps.parser.csv.loadSharingProviders
 import edu.kit.ifv.application.steps.parser.csv.loadZones
 import edu.kit.ifv.application.steps.parser.csv.personCsv
+import edu.kit.ifv.application.steps.parser.csv.personCsvParser
 import edu.kit.ifv.application.steps.parser.csv.persons
 import edu.kit.ifv.application.steps.parser.csv.plannedActivities
 import edu.kit.ifv.application.steps.parser.csv.plannedActivityCsv
@@ -118,7 +119,6 @@ import edu.kit.ifv.domain.simulation.agent.DrtProviderAgent
 import edu.kit.ifv.domain.simulation.agent.PersonAgent
 import edu.kit.ifv.domain.simulation.agent.SharingProviderAgent
 import edu.kit.ifv.domain.simulation.behavior.availability.ModeAvailabilityModel
-import edu.kit.ifv.domain.simulation.behavior.availability.rules.ModeAvailabilityByRule
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.DestinationChoiceCharacteristics
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.DestinationChoiceCharacteristicsImpl
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.kilometers
@@ -156,7 +156,7 @@ import edu.kit.ifv.utils.collections.mapToBins
 import edu.kit.ifv.utils.report.ReportBuilder
 import edu.kit.ifv.utils.units.AbsoluteTime
 import edu.kit.ifv.utils.units.Time
-import mode.PlaceholderProvider
+import mode.tutorialModeAvailabilityRules
 import mode.tutorialModeChoiceModel
 import util.TutorialActivity
 import util.TutorialMode
@@ -270,11 +270,8 @@ class RastattContext:
     override val scenarioName: String = "regression test short term scenario"
     override val modes: CodePlan<Mode> = TutorialMode
     override lateinit var impedance: Impedance
-    override var modeAvailability: ModeAvailabilityModel = ModeAvailabilityByRule(
-        modes.values().associateWith {
-            PlaceholderProvider(it)
-        }
-    )
+    // the impedance is passed as supplier, since it is loaded by a model step after the context is created
+    override var modeAvailability: ModeAvailabilityModel = tutorialModeAvailabilityRules { impedance }
     override lateinit var destinationChoiceModel: FixedChoiceModel<StandardLocation, DestinationChoiceCharacteristics>
 //    =
 //        WrappedDestinationChoice(
@@ -396,7 +393,13 @@ fun main(args: Array<String>) {
         // Load the individuals within the households and their scheduled activitie
         persons {
             // Read person data from CSV.
-            loadPersons(personCsv())
+            // Workaround: parseMemberships looks up the lowercased membership name, but the default lookup uses the
+            // provider name as written in the station csv (BIKESHARING). Use lowercase keys until fixed in the framework.
+            loadPersons(personCsv(parser = personCsvParser {
+                sharingProvidersByName = {
+                    sharingProviderRepository.elements.toList().associateBy { it.name.lowercase() }
+                }
+            }))
 
             // Define the daily activity plans for each person.
             plannedActivities {

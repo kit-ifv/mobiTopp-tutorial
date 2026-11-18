@@ -41,7 +41,6 @@ import edu.kit.ifv.domain.simulation.agent.DrtProviderAgent
 import edu.kit.ifv.domain.simulation.agent.PersonAgent
 import edu.kit.ifv.domain.simulation.agent.SharingProviderAgent
 import edu.kit.ifv.domain.simulation.behavior.availability.ModeAvailabilityModel
-import edu.kit.ifv.domain.simulation.behavior.availability.rules.ModeAvailabilityByRule
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.DestinationChoiceCharacteristics
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.DestinationChoiceCharacteristicsImpl
 import edu.kit.ifv.domain.simulation.behavior.modechoice.ModeChoiceCharacteristics
@@ -64,7 +63,7 @@ import edu.kit.ifv.mobitopp.discretechoice.models.FixedChoiceModel
 import edu.kit.ifv.utils.CodePlan
 import edu.kit.ifv.utils.report.ReportBuilder
 import edu.kit.ifv.utils.units.Time
-import mode.PlaceholderProvider
+import mode.tutorialModeAvailabilityRules
 import mode.tutorialModeChoiceModel
 import util.TutorialMode
 import util.tutorialChoiceModelModes
@@ -95,11 +94,8 @@ class FastRastattContext:
     override val scenarioName: String = "regression test short term scenario"
     override val modes: CodePlan<Mode> = TutorialMode
     override lateinit var impedance: ArrayBackedImpedance
-    override var modeAvailability: ModeAvailabilityModel = ModeAvailabilityByRule(
-        modes.values().associateWith {
-            PlaceholderProvider(it)
-        }
-    )
+    // the impedance is passed as supplier, since it is loaded by a model step after the context is created
+    override var modeAvailability: ModeAvailabilityModel = tutorialModeAvailabilityRules { impedance }
     override var destinationChoiceModel: FixedChoiceModel<StandardLocation, DestinationChoiceCharacteristics> =
         WrappedDestinationChoice(
             { impedance },

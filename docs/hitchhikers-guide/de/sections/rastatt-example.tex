@@ -14,7 +14,7 @@ Die Konzepte des neuen Frameworks werden in \cref{ch:framework} beschrieben.
 
 \vspace{1em}
 \dirtree{%
-.0 mobitopp-tutorial.
+.0 mobiTopp-tutorial.
 .1 data \dotfill \# Eingabedaten.
 .2 matrix \dotfill \# Reisezeit-, Kosten- und Distanzmatrizen.
 .2 zone-repository \dotfill \# Zellen, Attraktivitäten, Bikesharing.
@@ -33,33 +33,6 @@ Die Konzepte des neuen Frameworks werden in \cref{ch:framework} beschrieben.
 \vspace{1em}
 
 Der Quellcode in \code{src/main/kotlin} ist nach Modellen gegliedert: \code{longterm} (Bevölkerungssynthese), \code{cars} (Pkw-Besitz), \code{commuterticket} (Zeitkartenbesitz), \code{bikesharing} (Bikesharing-Mitgliedschaft), \code{destination} (Zielwahl), \code{mode} (Verkehrsmittelwahl und -verfügbarkeit) und \code{util} (Code-Pläne und Hilfsfunktionen).
-
-% CHECK: Projektstruktur des alten mobitopp-rastatt Projekts (Legacy):
-% \dirtree{%
-% .0 mobitopp-rastatt.
-% .1 config \dotfill \# Konfigurationsdateien.
-% .2 choice-models \dotfill \# gen Dateien für Wahlmodelle.
-% .2 rastatt \dotfill \# YAML Konfigurationsdateien.
-% .2 shared.
-% .3 parameters \dotfill \# Parameterdateien für Modelle.
-% .1 data \dotfill \# Eingabedaten.
-% .2 rastatt.
-% .3 demography \dotfill \# Demographische Randbedingungen.
-% .3 matrices \dotfill \# Reisezeit- und Kostenmatrizen.
-% .3 population \dotfill \# Bevölkerungspool.
-% .3 zoneproperties \dotfill \# Zelleneigenschaften + Angebot.
-% .1 libs \dotfill \# Benötigte Java-Bibliotheken.
-% .1 output \dotfill \# Ergebnis-Ordner.
-% .2 demand-data \dotfill \# Erzeugte Bevölkerung.
-% .2 results.
-% .3 population-synthesis \dotfill \# Aggregierte Kenngrößen.
-% .3 simulation \dotfill \# Simulierte Wege.
-% .2 zone-repository \dotfill \# Verwendete Zellen.
-% .1 run \dotfill \# Bat und Shell Start-Skripte.
-% .1 src \dotfill \# Quellcode.
-% .2 main \dotfill \# Anwendung.
-% .2 test \dotfill \# Tests.
-% }
 
 \section{Langzeitmodul - Die Rastatt Bevölkerung}
 
@@ -463,7 +436,8 @@ Wie im alten Modell gilt: Wurde bisher ein fixer Modus verwendet (z.B. Pkw, Fahr
 % CHECK: Die Reichweitenprüfung für (E-)Pkw gibt es in den Verfügbarkeitsregeln des neuen Frameworks nicht:
 % Wenn nach dieser Prüfung das Verkehrsmittel PKW noch im Choiceset ist und sich die Person Zuhause befindet, wird zusätzlich abgeschätzt, ob die Reichweite des Fahrzeugs (insb. für E-PKW) ausreicht:
 % Dazu wird die Distanz zum nächsten fixen Ziel und zurück nach Hause berechnet. Die Reichweite des Fahrzeugs wird mit der berechnete Distanz inkl. Puffer (20 km) sowie mit der berechnete Distanz skaliert mit den Faktor 1.5 verglichen. Ist die Distanz in beiden Fällen kleiner, steht der PKW nicht zur Verfügung.
-% CHECK: In MainShortTerm.kt ist aktuell noch ein PlaceholderProvider (alle Modi immer verfügbar) als modeAvailability gesetzt; tutorialModeAvailabilityRules ist definiert, aber noch nicht eingebunden.
+Da im Beispiel nur drei Bikesharing-Stationen (mit insgesamt 21 Fahrrädern, in den Zellen 6113 und 6114) definiert sind, steht Bikesharing nur für sehr wenige Wege zur Verfügung.
+% CHECK: Die Bikesharing-Mitgliedschaften werden im Tutorial nur dank eines Workarounds in MainShortTerm.kt (personCsvParser mit kleingeschriebenen Anbieternamen) eingelesen; parseMemberships im Framework vergleicht kleingeschriebene Mitgliedschaftsnamen mit den unveränderten Anbieternamen (BIKESHARING).
 
 
 \subsection{Verkehrsmittelwahl}

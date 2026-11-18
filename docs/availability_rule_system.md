@@ -388,14 +388,14 @@ fun tutorialModeAvailabilityRules(impedance: () -> Impedance): ModeAvailabilityB
 ```
 
 The impedance is passed as a supplier (`() -> Impedance`) because it is loaded by a model step **after** the context
-was created; the supplier is only evaluated when a resource rule is executed. In the context it can be used as:
+was created; the supplier is only evaluated when a resource rule is executed. This is how `RastattContext`
+(`MainShortTerm.kt`) and `FastRastattContext` use it:
 
 ```kotlin
 override var modeAvailability: ModeAvailabilityModel = tutorialModeAvailabilityRules { impedance }
 ```
 
-> **Note:** `MainShortTerm.kt` currently still uses a `PlaceholderProvider` rule (always available) for every mode.
-> Also note that models which receive `modeAvailability` at construction time (e.g. the `WrappedDestinationChoice`)
+> **Note:** Models which receive `modeAvailability` at construction time (e.g. the `WrappedDestinationChoice`)
 > keep the instance they were given. If you replace `modeAvailability` later (e.g. via a model step), make sure these
 > models are created afterwards or read the property lazily.
 

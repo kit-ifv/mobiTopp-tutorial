@@ -20,8 +20,8 @@ Um mobiTopp ausführen zu können, muss der Rechner einige Ressourcen zur Verfü
 \label{sec:req_software}
 
 \emph{mobiTopp} wird in Kotlin entwickelt (eine Java-kompatiblen Sprache), daher muss zunächst eine Java-Umgebung (JDK Version 25) installiert werden. Das Tutorial-Projekt ist in \code{build.gradle.kts} auf Java 25 konfiguriert (\code{jvmToolchain(25)}); ältere Java-Versionen (z.B. das früher verwendete Java 21) reichen nicht mehr aus.
-Im Archiv von \doclink{https://adoptium.net/de/temurin/releases?version=25&os=any&arch=any}{Adoptium} wird Java 25 für verschiedene Betriebssysteme angeboten. Für Windows Rechner (64 bit) bietet sich dort das MSI-Installationsprogramm des JDK 25 (Windows, x64) an. Alternativ kann ein JDK 25 auch direkt in IntelliJ heruntergeladen werden (\menu{File,Project Structure,SDKs}). Falls eine ältere Version von Java auf dem Computer installiert ist, sollte diese vor der Neuinstallation entfernt werden.
-% CHECK: Der direkte Download-Link auf die MSI-Datei von Java 21 (jdk-21.0.9) wurde entfernt, da er versionsspezifisch war. Ggf. einen aktuellen Link auf das JDK 25 MSI ergänzen.
+Im Archiv von \doclink{https://adoptium.net/de/temurin/releases?version=25&os=any&arch=any}{Adoptium} wird Java 25 für verschiedene Betriebssysteme angeboten. Für Windows Rechner (64 bit) bietet sich die Version \doclink{https://adoptium.net/download?link=https\%3A\%2F\%2Fgithub.com\%2Fadoptium\%2Ftemurin25-binaries\%2Freleases\%2Fdownload\%2Fjdk-25.0.5\%252B8\%2FOpenJDK25U-jdk_x64_windows_hotspot_25.0.5_8.msi&vendor=Adoptium&checksum=e1d3c94032579dc16af9abb311f4552ba271466b74c8767e8ce39585a4c64d40}{OpenJDK Version 25} an (MSI-Installationsprogramm). Alternativ kann ein JDK 25 auch direkt in IntelliJ heruntergeladen werden (\menu{File,Project Structure,SDKs}). Falls eine ältere Version von Java auf dem Computer installiert ist, sollte diese vor der Neuinstallation entfernt werden.
+
 
 Schritte zur Installation:
 \begin{itemize}
@@ -82,11 +82,8 @@ Nach der Installation kann die Kommandozeile 'Git-Bash' mithilfe des Windows-Kon
 Für die Arbeit mit Java- und Kotlin-Projekten bietet sich \doclink{https://www.jetbrains.com/idea/}{IntelliJ IDEA} von JetBrains an. 
 Die kostenlosen Funktionen genügen dabei, um Änderungen an den Modellen im Quellcode vorzunehmen.
 
-Die aktuelle Installationsdatei von IntelliJ IDEA kann von der offiziellen \doclink{https://www.jetbrains.com/de-de/idea/download/}{JetBrains-Webseite} heruntergeladen werden (Download etwa 1 GB). Im Installations-Wizard können die Standardeinstellungen gewählt werden. Die Installation benötigt etwa 3.5 GB Speicherplatz auf der Festplatte.
-% CHECK: JetBrains bietet IntelliJ IDEA inzwischen als eine gemeinsame Distribution an (die separate Community Edition entfällt);
-% CHECK: der frühere Direktlink auf die Community Edition (code=IIC) wurde daher entfernt. Bitte prüfen.
-% Die Community Edition ist dabei vollständig kostenlos und genügt, um Änderungen an den Modellen im Quellcode vorzunehmen.
-% Die aktuelle Installationsdatei der \doclink{https://www.jetbrains.com/de-de/idea/download/download-thanks.html?platform=windows&code=IIC}{IntelliJ IDEA Community Edition} kann von der offiziellen \doclink{https://www.jetbrains.com/de-de/idea/download/}{JetBrains-Webseite} heruntergeladen werden.
+Die aktuelle Installationsdatei von IntelliJ IDEA kann von der offiziellen \doclink{https://www.jetbrains.com/de-de/idea/download/}{JetBrains-Webseite} heruntergeladen werden (Download etwa 1 GB).
+Im Installations-Wizard können die Standardeinstellungen gewählt werden. Die Installation benötigt etwa 3.5 GB Speicherplatz auf der Festplatte.
 
 Das Tutorial-Projekt kann in IntelliJ über \menu{File,Open} (Auswahl des Projektordners) geöffnet werden. IntelliJ erkennt das Gradle-Projekt automatisch und lädt die Abhängigkeiten herunter. Anschließend können Lang- und Kurzzeitmodul direkt über das grüne Start-Symbol neben der \code{main}-Funktion in \code{MainLongTerm.kt} bzw. \code{MainShortTerm.kt} gestartet werden.
 
@@ -101,18 +98,16 @@ Alternativ wird von JetBrains auch eine Community Edition von PyCharm für Auswe
 \subsection{mobiTopp Tutorial-Modell herunterladen}
 \label{sec:download}
 
-% CHECK: Das öffentliche Beispielmodell auf GitHub (github.com/kit-ifv/mobitopp-rastatt) basiert noch auf dem Legacy-Framework.
-% CHECK: Das Tutorial-Projekt für mobitopp-reengineering 1.2.0 liegt im KIT GitLab (intern) - bitte Zugang/öffentliche URL prüfen.
-% Auf der \doclink{https://github.com/kit-ifv}{GitHub Seite des IfV} gibt es ein öffentliches Beispielmodell der Stadt Rastatt.
-Das \mT Tutorial-Projekt (\code{mobitopp-tutorial}) enthält ein Beispielmodell der Stadt Rastatt, das auf dem neuen \mT Framework (\code{mobitopp-reengineering}, Version 1.2.0) aufbaut. Diese Modell eignet sich gut für den Einstieg, da es einen übersichtlichen Umfang von etwa 50.000 Einwohnern hat, was zu einer recht kurzen Simulationsdauer führt, und dennoch groß genug ist, um die verkehrlichen Auswirkungen von getesteten Maßnahmen beobachten zu können.
+% Hinweis: Das ältere öffentliche Beispielmodell (github.com/kit-ifv/mobitopp-rastatt) basiert noch auf dem Legacy-Framework.
+Auf der \doclink{https://github.com/kit-ifv}{GitHub Seite des IfV} wird das \doclink{https://github.com/kit-ifv/mobiTopp-tutorial}{\mT Tutorial-Projekt} veröffentlicht. Es enthält ein Beispielmodell der Stadt Rastatt, das auf dem neuen \mT Framework (\code{mobitopp-reengineering}, Version 1.2.0) aufbaut. Diese Modell eignet sich gut für den Einstieg, da es einen übersichtlichen Umfang von etwa 50.000 Einwohnern hat, was zu einer recht kurzen Simulationsdauer führt, und dennoch groß genug ist, um die verkehrlichen Auswirkungen von getesteten Maßnahmen beobachten zu können.
 
 Das Beispiel-Modell kann auf zwei Wegen heruntergeladen werden. Empfohlen wird das Herunterladen mit Git (dazu Git-Bash nach \cref{sec:git_bash} installieren). Dazu wird in einem gewünschten Ziel-Ordner die Git-Bash Kommandozeile geöffnet und der Befehl \code{git clone <URL>} eingegeben (siehe \cref{listing:git_clone}). Wenn eine neue Version des \mT Beispiels veröffentlicht wird, kann die zuvor heruntergeladene Kopie mit dem Befehl \code{git pull} aktualisiert werden.
 
 \begin{listing}[ht]
 \begin{minted}{text}
-$ git clone https://gitlab.kit.edu/kit/ifv/intern/mobitopp/mobitopp-tutorial.git
+$ git clone https://github.com/kit-ifv/mobiTopp-tutorial.git
 
-Cloning into 'mobitopp-tutorial'...
+Cloning into 'mobiTopp-tutorial'...
 remote: Enumerating objects: 302, done.
 remote: Counting objects: 100% (24/24), done.
 remote: Compressing objects: 100% (19/19), done.
@@ -121,12 +116,11 @@ Receiving objects: 100% (302/302), 22 MiB | 9 MiB/s, done.
 Resolving deltas: 100% (32/32), done.
 Updating files: 100% (224/224), done.
 \end{minted}
-\caption{\mT Beispiel clonen via Git}
+\caption{\mT Beispiel clonen via Git. Genaue Anzahl der Objekte, Deltas, etc. können abweichen.}
 \label{listing:git_clone}
 \end{listing}
-% CHECK: Die Ausgabe in \cref{listing:git_clone} stammt noch vom alten mobitopp-rastatt Repository (Anzahl Objekte/Größe).
 
-Alternativ kann das Beispiel auch manuell von der GitLab Seite des Projekts als .zip heruntergeladen werden. Die Schaltfläche zum Download der .zip Datei öffnet sich mit einem Klick auf den Button "Code".
+Alternativ kann das Beispiel auch manuell von der \doclink{https://github.com/kit-ifv/mobiTopp-tutorial}{GitHub Seite} als .zip heruntergeladen werden. Auf der GitHub Seite öffnet sich die Schaltfläche zum Download der .zip Datei mit einem Klick auf den Button "Code". Nach dem Entpacken der heruntergeladenen .zip Datei ist das \mT Beispiel einsatzbereit. \textbf{WICHTIG: Der Ziel-Ordner, in dem das Modell abgelegt wird, sollte im Dateipfad keine Leerzeichen enthalten. Es kann sonst zu Fehlern bei der Ausführung des Modells kommen.}
 % Alternativ kann das Beispiel auch manuell von der \doclink{https://github.com/kit-ifv/mobitopp-rastatt}{GitHub Seite} als .zip heruntergeladen werden.Auf der GitHub Seite öffnet sich die Schaltfläche zum Download der .zip Datei einen Klick auf den Button "Code". Nach dem Entpacken der heruntergeladenen .zip Datei ist das \mT Beispiel einsatzbereit. \textbf{WICHTIG: Der Ziel-Ordner, in dem das Modell abgelegt wird, sollte im Dateipfad keine Leerzeichen enthalten. Es kann sonst zu Fehlern bei der Ausführung des Modells kommen.} 
 
 
@@ -146,8 +140,8 @@ Nachdem das Beispiel Modell heruntergeladen wurde (siehe \cref{sec:download}), m
 
 \code{./gradlew -{}-refresh-dependencies clean dependencies build}
 
-\noindent ausgeführt werden (z.B. Git-Bash: \cref{sec:git_bash}). Für ein einfaches Kompilieren ohne Aktualisierung der Abhängigkeiten genügt \code{./gradlew build}. Die initiale Installation kann einige Minuten dauern (6 min auf Testumgebung\footnote{\label{testenv} Windows 11, 16 Gb RAM, 4 Kerne @ 3.8 GHz}).
-% CHECK: Laufzeiten (Installation, Lang- und Kurzzeitmodul) wurden mit dem Legacy-Framework gemessen.
+\noindent ausgeführt werden (z.B. Git-Bash: \cref{sec:git_bash}). Für ein einfaches Kompilieren ohne Aktualisierung der Abhängigkeiten genügt \code{./gradlew build}. Die initiale Installation kann einige Minuten dauern. %  (6 min auf Testumgebung\footnote{\label{testenv} Windows 11, 16 Gb RAM, 4 Kerne @ 3.8 GHz}).
+
 
 Nach Änderungen an den Wahlmodellen im Quellcode nach einer Aktualisierung der Modellversion (siehe \cref{sec:download}), sollte dieser Befehl erneut ausgeführt werden.
 Außerdem kann dieser Befehl ein erster Lösungsansatz sein, wenn Probleme auftreten, die z.B. zum Absturz der Simulation führen.
@@ -336,7 +330,7 @@ from pandas import read_csv
 from os.path import join
 
 # Ergebnisordner des Langzeitmoduls
-_path = r"...\mobitopp-tutorial\results\long-term\demand-data"
+_path = r"...\mobiTopp-tutorial\results\long-term\demand-data"
 
 ### Analyse der Haushalte
 _households = read_csv(join(_path, "household.csv"), sep=";")
@@ -526,7 +520,7 @@ from os.path import join
 import matplotlib
 matplotlib.style.use('fivethirtyeight')
 
-_path = '...mobitopp-tutorial/results'
+_path = '...mobiTopp-tutorial/results'
 _short_term_paht = join(_path, 'short-term')
 _long_term_paht = join(_path, 'long-term', 'demand-data')
 
@@ -721,7 +715,7 @@ modal_split_adults = modal_split(_trips_persons[_age >= 18])
 ...
 ### Verschneiden Trip-Tabelle mit Personen-Tabelle ####
 # Personen-Tabelle laden
-path_longterm_output <- ".../mobitopp-tutorial/results/long-term/demand-data"
+path_longterm_output <- ".../mobiTopp-tutorial/results/long-term/demand-data"
 persons <- fread(paste(path_longterm_output,
                        "person.csv", sep="/"))
 

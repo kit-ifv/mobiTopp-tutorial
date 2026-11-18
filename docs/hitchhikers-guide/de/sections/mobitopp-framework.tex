@@ -546,7 +546,8 @@ Zu beachten ist:
 \end{itemize}
 
 Das Modell wird entweder mit dem Model Step \code{loadCustomAvailabilityModel \{\}} bzw. \code{loadAvailabilityModel()} (Standardregeln) gesetzt oder direkt der Eigenschaft \code{modeAvailability} des Context zugewiesen.
-% CHECK: MainShortTerm.kt currently still assigns PlaceholderProvider rules (all modes always available); tutorialModeAvailabilityRules is defined but not wired in yet.
+Im Tutorial wird das Modell direkt im Context gesetzt (\code{RastattContext} in \code{MainShortTerm.kt}):
+\code{override var modeAvailability: ModeAvailabilityModel = tutorialModeAvailabilityRules \{ impedance \}}.
 Eine ausführliche Beschreibung aller Hilfsfunktionen befindet sich in \code{docs/availability\_rule\_system.md}.
 
 %==================================================================================================

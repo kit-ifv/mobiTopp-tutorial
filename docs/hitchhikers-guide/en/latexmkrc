@@ -1,0 +1,5 @@
+# Shared class, preamble and images of all language versions live in ../shared
+ensure_path('TEXINPUTS', '../shared//');
+
+# Separate output directory per language (TeXiFy passes the same folder via -outdir)
+$out_dir = '../../../out/en';
