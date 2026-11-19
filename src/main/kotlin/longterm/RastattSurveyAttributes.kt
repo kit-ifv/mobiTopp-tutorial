@@ -69,6 +69,10 @@ data class RastattSurveyAttributes(
 ) {
     // Helper functions to decode survey population data.
     val age get()= year - birthYear
+
+    // The survey (MOP) numbers households per survey year: the same ID in different years belongs to different
+    // households. A household is therefore identified by ID and year.
+    val surveyHouseholdKey: Long get() = householdId * 10_000L + year
     val sex get()= Sex.decode(sexCode)
     val hasBicycle get() = hasBicycleCode > 0
     val hasLicence get() = hasLicenceCode > 0

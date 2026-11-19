@@ -125,11 +125,14 @@ class ChildlessActiToppNGGenerator<in S, in T>(
         return actHousehold
     }
 
-    @Suppress("MagicNumber") // TODO this may be relevant to fix, age 10 is magic
+    // actiTopp distinguishes young minors (age 0-10 inclusive, see actiTopp Household.amountOfYoungMinors)
+    // and all minors (all children below 18, including the young minors, Household.amountOfAllMinors)
+    @Suppress("MagicNumber")
     val ISurveyHousehold<*, *>.numberOfChilds get() = members.count { it.age <= 10 }
 
-    @Suppress("MagicNumber") // TODO this may be relevant to fix, age 10 is magic
-    val ISurveyHousehold<*, *>.numberOfYouths get() = members.count { it.age in 10..<18 }
+    // all minors below 18 (previously only 10..17, i.e. households with only young children had no minors)
+    @Suppress("MagicNumber")
+    val ISurveyHousehold<*, *>.numberOfYouths get() = members.count { it.age < 18 }
 
     /**
      * Builds a [PersonAttributes] instance from a [SurveyPerson].

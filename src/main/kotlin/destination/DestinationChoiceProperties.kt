@@ -123,18 +123,21 @@ val DestinationAlternative.isFixedLocationPurpose: Boolean get() = (purpose in f
 private val shoppingPurposes = listOf(
     TutorialActivity.SHOPPING_OTHER,
     TutorialActivity.SHOPPING_DAILY,
+    TutorialActivity.PRIVATE_BUSINESS,
 )
 val DestinationAlternative.isAnyShoppingPurpose: Boolean get() = (purpose in shoppingPurposes)
 
 private val educationPurposes = listOf(
-    TutorialActivity.SHOPPING_OTHER,
-    TutorialActivity.SHOPPING_DAILY,
+    TutorialActivity.EDUCATION_PRIMARY,
+    TutorialActivity.EDUCATION_SECONDARY,
+    TutorialActivity.EDUCATION_TERTIARY,
 )
 val DestinationAlternative.isAnyEducationPurpose: Boolean get() = (purpose in educationPurposes)
 
 private val leisurePurposes = listOf(
-    TutorialActivity.SHOPPING_OTHER,
-    TutorialActivity.SHOPPING_DAILY,
+    TutorialActivity.LEISURE_INDOOR,
+    TutorialActivity.LEISURE_OUTDOOR,
+    TutorialActivity.PRIVATE_VISIT,
 )
 val DestinationAlternative.isAnyLeisurePurpose: Boolean get() = (purpose in leisurePurposes)
 

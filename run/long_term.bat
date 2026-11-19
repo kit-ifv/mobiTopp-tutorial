@@ -3,5 +3,5 @@ echo "Run long-term module."
 cd ..
 call ./gradlew runLongTerm
 
-echo "Long-merm module finished."
+echo "Long-term module finished."
 pause

@@ -167,6 +167,14 @@ Each person receives an activity schedule, which is then simulated in the short-
 For this, the \mT extension \emph{actiTopp} is used (see \cref{listing:actitoppconfig}).
 The parameters of actiTopp are included in the module itself and no longer need to be referenced in the configuration file.
 
+\paragraph{Children under 10}
+The tutorial uses its own generator \code{ChildlessActiToppNGGenerator} instead of the framework's \code{ActiToppNGGenerator}.
+It passes only persons aged 10 and older to actiTopp.
+Children under 10 only enter actiTopp as household attributes (number of young minors) and receive a schedule in which they stay at home for the whole week.
+The reason is that the age classes of the actiTopp choice models start at 10 (\code{isAged10To17}, \code{isAged18To25}, \dots), so a younger child would fall into the reference category, which also contains persons over 70.
+As a consequence, children under 10 are not simulated in the tutorial model: they make no trips to school or leisure activities, and there are no escort trips by their parents.
+The framework's \code{ActiToppNGGenerator} passes all household members to actiTopp; if it is used instead, the plans generated for children should be checked.
+
 % CHECK: Reference to a (not yet written) description of the actiTopp model:
 % Details on the actiTopp model are described in \cref{TODO}TODO.
 

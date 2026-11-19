@@ -5,7 +5,7 @@ import edu.kit.ifv.domain.shared.enums.MODEUNKOWN
 import edu.kit.ifv.utils.CodePlan
 
 /**
- * Modes used in REstatt model
+ * Modes used in Rastatt model
  *
  * @property code integer code of the mode
  */

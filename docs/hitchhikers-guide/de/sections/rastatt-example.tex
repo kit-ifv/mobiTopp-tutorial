@@ -140,6 +140,14 @@ Jede Person erhält einen Aktivitätenplan der anschließend im Kurzzeitmodul si
 Dazu wird die \mT Erweiterung \emph{actiTopp} verwendet (siehe \cref{listing:actitoppconfig}).
 Die Parameter von actiTopp sind im Modul selbst enthalten und müssen nicht mehr über die Konfigurationsdatei referenziert werden.
 
+\paragraph{Kinder unter 10 Jahren}
+Das Tutorial verwendet statt des \code{ActiToppNGGenerator} des Frameworks einen eigenen Generator \code{ChildlessActiToppNGGenerator}.
+Dieser übergibt nur Personen ab 10 Jahren an actiTopp.
+Kinder unter 10 Jahren gehen nur als Haushaltsmerkmal (Anzahl kleiner Kinder) in actiTopp ein und erhalten einen Plan, in dem sie die ganze Woche zu Hause bleiben.
+Der Grund ist, dass die Altersklassen der actiTopp-Wahlmodelle erst bei 10 Jahren beginnen (\code{isAged10To17}, \code{isAged18To25}, \dots), ein jüngeres Kind fiele also in die Referenzkategorie, zu der auch Personen über 70 gehören.
+Folglich werden Kinder unter 10 Jahren im Tutorial-Modell nicht simuliert: Sie unternehmen keine Wege zur Schule oder zu Freizeitaktivitäten, und es gibt keine Begleitwege ihrer Eltern.
+Der \code{ActiToppNGGenerator} des Frameworks übergibt alle Haushaltsmitglieder an actiTopp; wird er stattdessen verwendet, sollten die für Kinder erzeugten Pläne geprüft werden.
+
 % CHECK: Verweis auf eine (noch nicht geschriebene) Beschreibung des actiTopp Modells:
 % Details zum ActiTopp Modell werden in \cref{TODO}TODO beschrieben.
 

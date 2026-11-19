@@ -20,7 +20,9 @@ data class ModeChoiceParameters(
     val deactivated: Double = -9999.0,
     val asc_ped: Double = 1.2,
     val asc_bike: Double = -0.7,
-    val asc_car_d: Double = 0.0 - 3.0,
+    // estimated value from Rastatt. The previous "- 3.0" shift compensated the (unweighted) parking pressure term,
+    // which is deactivated in the car utility. When re-introducing parking pressure, re-calibrate asc_car_d.
+    val asc_car_d: Double = 0.0,
     val asc_car_p: Double = -2.4,
     val asc_put: Double = -2.1,
     val asc_bs: Double = -2.0,
@@ -138,6 +140,8 @@ fun tutorialModeChoiceModel(getZone: (ZoneId) -> MaximalZone) = flatStructure<Mo
                 )
     }
 
+    // Bike sharing was not estimated: apart from asc_bs, the utility borrows the parameters of bike
+    // (ASC interactions, b_tt_bike) and public transport (cost coefficient and its interactions).
     option(bikesharing) { choice, sit ->
         (
                 asc_bs +
@@ -179,7 +183,10 @@ fun tutorialModeChoiceModel(getZone: (ZoneId) -> MaximalZone) = flatStructure<Mo
                         inc_high_on_asc_car_d  * (sit.householdEconomicStatus in 4..5) +
                         zk_on_asc_car_d        * sit.hasCommuterTicket +
                         b_tt_car_d * sit.travelTimeMinutes(car) +
-                        sit.parkingPressureAtDestination(getZone) +
+                        // TODO parking pressure is deactivated: there is no estimated parameter for it, the term was added
+                        //  unweighted with a positive sign (+999 for zones without parking places -> car chosen with certainty).
+                        //  Re-activate with a negative parameter, e.g. b_parking * sit.parkingPressureAtDestination(getZone)
+//                        sit.parkingPressureAtDestination(getZone) +
                         (
                                 b_cost_car_d +
                                         age_0_17_on_b_cost_car_d * (sit.age in 0..17) +
@@ -223,10 +230,11 @@ fun tutorialModeChoiceModel(getZone: (ZoneId) -> MaximalZone) = flatStructure<Mo
                         female_on_asc_put * (sit.isFemale) +
                         inc_high_on_asc_put  * (sit.householdEconomicStatus in 4..5) +
                         zk_on_asc_put        * sit.hasCommuterTicket +
-                        b_tt_put * (sit.travelTimeMinutes(passenger) + sit.accessTimeMinutesPut + sit.egressTimeMinutesPut) +
+                        b_tt_put * (sit.travelTimeMinutes(publictransport) + sit.accessTimeMinutesPut + sit.egressTimeMinutesPut) +
 
-                        // NO PUT COST IF OWNS TICKET
-                        (1 - sit.hasCommuterTicket) * (
+                        // the PT cost is 0 for persons with a commuter ticket (see travelCostEuroPut),
+                        // so no ticket interaction (zk_on_b_cost_put) is needed on the cost coefficient
+                        (
                         b_cost_put +
                                 age_0_17_on_b_cost_put * (sit.age in 0..17) +
                                 age_18_29_on_b_cost_put * (sit.age in 18..29) +
@@ -235,9 +243,8 @@ fun tutorialModeChoiceModel(getZone: (ZoneId) -> MaximalZone) = flatStructure<Mo
                                 age_70_100_on_b_cost_put * (sit.age in 70..100) +
                                 beruft_on_b_cost_put    * (sit.isEmploymentFulltime || sit.isEmploymentParttime || sit.isEmploymentMarginal) +
                                 female_on_b_cost_put * (sit.isFemale) +
-                                inc_high_on_b_cost_put  * (sit.householdEconomicStatus in 4..5) +
-                                zk_on_b_cost_put        * sit.hasCommuterTicket
-                        ) * sit.travelCostEuro(publictransport)
+                                inc_high_on_b_cost_put  * (sit.householdEconomicStatus in 4..5)
+                        ) * sit.travelCostEuroPut
                 )
 
     }

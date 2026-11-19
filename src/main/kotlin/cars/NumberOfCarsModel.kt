@@ -7,6 +7,9 @@ import util.times
 data class NumberOfCarsParameters(
     val asc_0: Double = 0.0000,
     val asc_1: Double = 2.5656,
+    // shift on one car for households in urban or rural areas (RegioStaRGem5 4..5),
+    // previously hard-coded in the utility (origin unknown, presumably a manual calibration)
+    val b_regiostargem5_45_on_1: Double = 1.0,
     val b_hhgro_1_on_1: Double = -0.9172,
     val b_hhgro_2_on_1: Double = 0.0000,
     val b_hhgro_567_on_1: Double = -0.9963,
@@ -69,7 +72,8 @@ val carChoiceModel = flatStructure<Int, NumberOfCarsCharacteristics, NumberOfCar
 
     option(1) { choice, sit ->
         (
-                1.0 * (sit.regioStaRGem5Code in 54..55) +
+                // RegioStaRGem5 is coded 1..5 in the framework (MiD notation: 51..55), i.e. urban or rural area
+                b_regiostargem5_45_on_1 * (sit.regioStaRGem5Code in 4..5) +
 
                         asc_1 +
                         b_hhgro_1_on_1 * (sit.householdSize == 1) +
@@ -108,7 +112,7 @@ val carChoiceModel = flatStructure<Int, NumberOfCarsCharacteristics, NumberOfCar
                         b_hhtype_3_on_2 * (sit.householdType == 3) +
                         b_regiotyp_1_on_2 * (sit.homeRegionType == 1) +
                         b_regiotyp_3_on_2 * (sit.homeRegionType == 3) +
-                        b_regiotyp_567_on_1 * (sit.homeRegionType in 5..7)
+                        b_regiotyp_567_on_2 * (sit.homeRegionType in 5..7)
                 )
     }
 

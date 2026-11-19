@@ -36,7 +36,9 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.9.0")
     implementation("me.tongfei:progressbar:0.10.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
-    implementation("com.fasterxml.jackson.core:jackson-databind:2.0.1")
+    // jackson annotations (@JsonProperty, @JsonIgnoreProperties) used in the tutorial code; the framework only
+    // provides jackson at runtime. Keep the version in line with the framework (see gradlew dependencies).
+    implementation("com.fasterxml.jackson.core:jackson-annotations:2.21")
     implementation("org.yaml:snakeyaml:2.5")
     implementation("org.jetbrains.kotlinx:dataframe:1.0.0-Beta3")
     implementation("org.jetbrains.kotlinx:kandy-lets-plot:0.8.0")

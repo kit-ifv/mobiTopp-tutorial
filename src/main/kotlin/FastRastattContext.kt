@@ -91,7 +91,7 @@ class FastRastattContext:
     HasChoiceModelModes,
     HasSpawnDestinationCharacteristics,
     HasReplanningStrategy {
-    override val scenarioName: String = "regression test short term scenario"
+    override val scenarioName: String = "rastatt tutorial"
     override val modes: CodePlan<Mode> = TutorialMode
     override lateinit var impedance: ArrayBackedImpedance
     // the impedance is passed as supplier, since it is loaded by a model step after the context is created

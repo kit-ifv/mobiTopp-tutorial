@@ -13,6 +13,12 @@ import kotlin.math.ln
 import kotlin.math.min
 
 
+/**
+ * Parameters of the destination choice model. The values (b_*, shift_*) are those of the legacy model for the purpose
+ * LEISURE (destination_choice_parameters_LEISURE.txt) and are used for all purposes in this tutorial. The legacy model
+ * used separate parameter sets for BUSINESS, SERVICE, SHOPPING and LEISURE; the shift_purp_* parameters are the
+ * purpose-specific shifts of these sets (e.g. shift_purp_on_logsum_pt = 0 for LEISURE).
+ */
 @Suppress("MagicNumber")
 data class DestinationChoiceParameters(
     val asc_car_d: Double = 12.1687,

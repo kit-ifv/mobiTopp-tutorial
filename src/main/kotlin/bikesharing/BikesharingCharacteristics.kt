@@ -70,7 +70,9 @@ val BikesharingCharacteristics.isHouseholdEconomicStatusHigh: Boolean get() = (p
 val BikesharingCharacteristics.isHouseholdEconomicStatusVeryHigh: Boolean get() = (person.household.attributes.economicStatus == EconomicStatus.VERY_HIGH)
 //income class?
 val BikesharingCharacteristics.householdSize: Int get() = person.household.members.size
-val BikesharingCharacteristics.householdCars: Int get() = person.household.cars.size
+// number of cars from the car ownership model: the car objects (household.cars) are only created later by spawnCars,
+// after the sharing memberships are assigned, so household.cars.size was always 0 here
+val BikesharingCharacteristics.householdCars: Int get() = person.household.attributes.amountOfCars
 val BikesharingCharacteristics.adultsInHousehold: Int get() = person.household.members.count { it.age >= 18 }
 
 fun BikesharingCharacteristics.isAgeIn(from: Int, to: Int) = (age in from..to)
@@ -87,7 +89,10 @@ private val JOBS = listOf<Employment?>(
 
 val BikesharingCharacteristics.isEmploymentOther: Boolean get() = !JOBS.contains(person.employment)
 
-val BikesharingCharacteristics.homeRegionType: Int get() = person.household.attributes.location.regionType.code
+// RegioStaR7 category 1..7 (RegioStaR7 code 71..77 minus 70), as used in the estimation (b_regiotyp_*).
+// The zones are coded as RegioStaR17 (e.g. 123), comparing that code with 1..7 never matched.
+val BikesharingCharacteristics.homeRegionType: Int get() =
+    person.household.attributes.location.regionType.toRegioStaR17().toRegioStaR7().code - 70
 
 val BikesharingCharacteristics.hasBike: Boolean get() = person.attributes.hasBicycle
 

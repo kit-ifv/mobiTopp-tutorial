@@ -120,6 +120,11 @@ fun ModeChoiceCharacteristics.travelTimeMinutes(mode: Mode): Double = impedance.
 context(impedance: Impedance)
 fun ModeChoiceCharacteristics.travelCostEuro(mode: Mode): Double = impedance.cost(origin, destination, mode, time).euros
 
+/** Public transport cost of the trip, 0 for persons with a commuter ticket. */
+context(impedance: Impedance)
+val ModeChoiceCharacteristics.travelCostEuroPut: Double
+    get() = if (hasCommuterTicket) 0.0 else travelCostEuro(publictransport)
+
 context(impedance: Impedance)
 fun ModeChoiceCharacteristics.travelDistanceKm(mode: Mode): Double = impedance.distance(origin, destination, mode).inKilometers
 
@@ -183,18 +188,21 @@ val DestinationAlternative.isFixedLocationPurpose: Boolean get() = (purpose in f
 private val shoppingPurposes = listOf(
     TutorialActivity.SHOPPING_OTHER,
     TutorialActivity.SHOPPING_DAILY,
+    TutorialActivity.PRIVATE_BUSINESS,
 )
 val DestinationAlternative.isAnyShoppingPurpose: Boolean get() = (purpose in shoppingPurposes)
 
 private val educationPurposes = listOf(
-    TutorialActivity.SHOPPING_OTHER,
-    TutorialActivity.SHOPPING_DAILY,
+    TutorialActivity.EDUCATION_PRIMARY,
+    TutorialActivity.EDUCATION_SECONDARY,
+    TutorialActivity.EDUCATION_TERTIARY,
 )
 val DestinationAlternative.isAnyEducationPurpose: Boolean get() = (purpose in educationPurposes)
 
 private val leisurePurposes = listOf(
-    TutorialActivity.SHOPPING_OTHER,
-    TutorialActivity.SHOPPING_DAILY,
+    TutorialActivity.LEISURE_INDOOR,
+    TutorialActivity.LEISURE_OUTDOOR,
+    TutorialActivity.PRIVATE_VISIT,
 )
 val DestinationAlternative.isAnyLeisurePurpose: Boolean get() = (purpose in leisurePurposes)
 

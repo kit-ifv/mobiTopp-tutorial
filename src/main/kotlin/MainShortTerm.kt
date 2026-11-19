@@ -267,7 +267,7 @@ class RastattContext:
     HasChoiceModelModes,
     HasSpawnDestinationCharacteristics,
     HasReplanningStrategy {
-    override val scenarioName: String = "regression test short term scenario"
+    override val scenarioName: String = "rastatt tutorial"
     override val modes: CodePlan<Mode> = TutorialMode
     override lateinit var impedance: Impedance
     // the impedance is passed as supplier, since it is loaded by a model step after the context is created
@@ -329,9 +329,9 @@ fun main(args: Array<String>) {
      * This ensures that obvious mistakes are caught early before a long-running simulation starts.
      *
      * Concept 2: Config vs. Context
-     * - Config (MyConfig): Holds all static configuration parameters such as file paths, seeds, and code plans.
-     * - Context (MyContext): Holds intermediate model step results (e.g., loaded persons, zones).
-     *   (The context is passed as a constructor (::MyContext) so the simulation can create a fresh context
+     * - Config (RastattConfig): Holds all static configuration parameters such as file paths, seeds, and code plans.
+     * - Context (RastattContext): Holds intermediate model step results (e.g., loaded persons, zones).
+     *   (The context is passed as a constructor (::RastattContext) so the simulation can create a fresh context
      *   for each phase: validation and execution).
      */
     Simulation(RastattConfig()) {
@@ -373,8 +373,6 @@ fun main(args: Array<String>) {
                 )
             )
         }
-
-        val zoneByIndex: (ZoneId) -> MaximalZone = { zoneRepository.elements.elementAt(it.value.toInt()) }
 
         // Load the household population and assign their home locations.
         households {
@@ -551,9 +549,11 @@ fun main(args: Array<String>) {
             }
         }
 
+        // write the simulated activities into the result folder of the simulation (results/short-term)
+        val activitiesCsv = contextOf<RastattConfig>().resultDir.resolve("simulated_activities.csv")
         modelStep("write activities") {
             persons().asSequence().flatMap { it.schedule.pastActivities() }.logAsCsv(
-                "simulated_activities.csv",
+                activitiesCsv.toString(),
                 "location_x", "location_y", "zone", "purpose", "start_sim_sec", "duration_min"
             ) {
                 val position = it.location.position

@@ -39,11 +39,11 @@ fun rastattPopulationParser(
         GenerateFromFlatInput<RastattSurveyAttributes, RastattHouseholdAttributes, RastattPersonAttributes> =
     GenerateFromFlatInput(
         input,
-        idExtractor = { it.householdId },
+        idExtractor = { it.surveyHouseholdKey },
         householdDataExtractor = {
             val data = it.first()
             RastattHouseholdAttributes(
-                householdId = data.householdId,
+                householdId = data.surveyHouseholdKey,
                 income = data.householdIncomeEuros,
                 type = data.householdType,
                 amountOfCars = data.amountOfCars,

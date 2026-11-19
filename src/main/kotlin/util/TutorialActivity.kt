@@ -38,14 +38,16 @@ val tutorialChoiceModelPurposes = ChoiceModelPurposes(
     home = TutorialActivity.HOME,
     work = TutorialActivity.WORK,
     business = TutorialActivity.BUSINESS,
-    shopping = TutorialActivity.SHOPPING_DAILY, //TODO
+    // actiTopp only generates generic work, shopping, leisure and education activities. They are mapped to the types
+    // below and refined afterwards by assignDetailedActivityTypes (MainLongTerm.kt) into the detailed types.
+    shopping = TutorialActivity.SHOPPING_DAILY,
     privateBusiness = TutorialActivity.PRIVATE_BUSINESS,
     service = TutorialActivity.SERVICE,
     privateVisit = TutorialActivity.PRIVATE_VISIT,
     leisureTravel = TutorialActivity.UNDEFINED,
     businessTravel = TutorialActivity.UNDEFINED,
-    education = TutorialActivity.EDUCATION_PRIMARY, //TODO
-    leisure = TutorialActivity.LEISURE_INDOOR, //TODO
+    education = TutorialActivity.EDUCATION_PRIMARY, // generic actiTopp education, refined by assignDetailedActivityTypes
+    leisure = TutorialActivity.LEISURE_INDOOR, // generic actiTopp leisure, refined by assignDetailedActivityTypes
     undefined = TutorialActivity.UNDEFINED,
 
     allActivityTypes = TutorialActivity.entries.toSet(),
