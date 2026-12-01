@@ -11,7 +11,7 @@ import edu.kit.ifv.domain.shared.enums.person.Employment
 import edu.kit.ifv.domain.shared.enums.person.Sex
 import edu.kit.ifv.domain.shared.location.Impedance
 import edu.kit.ifv.domain.shared.location.StandardLocation
-import edu.kit.ifv.domain.shared.location.StandardLocation.Companion.LOCATIONUNKNOWN
+import edu.kit.ifv.domain.shared.location.LocationId
 import edu.kit.ifv.domain.shared.location.zone.MaximalZone
 import edu.kit.ifv.domain.shared.location.zone.ZoneId
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.DestinationAlternative
@@ -53,8 +53,8 @@ private val attractiveness: AttractivenessModel by lazy {
 }
 
 fun ModeChoiceCharacteristics.parkingPressureAtDestination(getZone: (ZoneId) -> MaximalZone): Double = destination.zoneId.let {
-    val attr =  attractiveness.attractivenessFor(it, TutorialActivity.WORK).value +
-                attractiveness.attractivenessFor(it, TutorialActivity.PRIVATE_VISIT).value
+    val attr =  attractiveness.attractivenessFor(destination, TutorialActivity.WORK).value +
+                attractiveness.attractivenessFor(destination, TutorialActivity.PRIVATE_VISIT).value
 
     val parking = getZone(it).parkingPlaces
 
@@ -129,9 +129,9 @@ context(impedance: Impedance)
 fun ModeChoiceCharacteristics.travelDistanceKm(mode: Mode): Double = impedance.distance(origin, destination, mode).inKilometers
 
 private val ModeChoiceCharacteristics.nextFixedActivity
-    get() = person.schedule.activities().find { it.location != LOCATIONUNKNOWN }
+    get() = person.schedule.activities().find { it.location != StandardLocation.LOCATION_UNKNOWN.id }
 
-private val ModeChoiceCharacteristics.nextFixedDestination: StandardLocation
+private val ModeChoiceCharacteristics.nextFixedDestination: LocationId
     get() = nextFixedActivity?.location ?: person.household.location
 
 private val ModeChoiceCharacteristics.nextFixedActivityEnd: AbsoluteTime

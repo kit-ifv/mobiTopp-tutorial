@@ -1,6 +1,6 @@
 package util
 
-import edu.kit.ifv.domain.shared.location.StandardLocation
+import edu.kit.ifv.domain.shared.location.LocationId
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.DestinationAlternative
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.DestinationChoiceCharacteristics
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.with
@@ -70,7 +70,7 @@ val passenger = TutorialMode.PASSENGER
 val publictransport = TutorialMode.PUBLICTRANSPORT
 
 fun <P> destinationChoiceStructure(scope: P.(DestinationAlternative) -> Double) =
-    RuleBasedStructure<StandardLocation, DestinationChoiceCharacteristics, P> {
+    RuleBasedStructure<LocationId, DestinationChoiceCharacteristics, P> {
         ruleForAll { loc, sit ->
             val it = sit.with(loc)
             scope(it)

@@ -69,6 +69,13 @@ import edu.kit.ifv.application.steps.parser.csv.sharingProviders
 import edu.kit.ifv.application.steps.parser.csv.zoneCsv
 import edu.kit.ifv.application.steps.parser.csv.zones
 import edu.kit.ifv.application.steps.parser.csv.zonesByFootInRadius
+import edu.kit.ifv.application.steps.parser.csv.addZoneCentroids
+import edu.kit.ifv.application.steps.parser.csv.loadLocations
+import edu.kit.ifv.application.steps.parser.csv.locationCsv
+import edu.kit.ifv.application.steps.parser.csv.locations
+import edu.kit.ifv.application.steps.model.addOpportunityChoice
+import edu.kit.ifv.application.steps.HasLocationRepo
+import edu.kit.ifv.domain.shared.location.LocationId
 import edu.kit.ifv.application.steps.parser.loadImpedance
 import edu.kit.ifv.application.steps.results.addPlot
 import edu.kit.ifv.application.steps.results.createHtmlReport
@@ -247,6 +254,7 @@ class RastattConfig :
 
 class RastattContext:
     HasZoneRepo<MaximalZone, MaximalZone>,
+    HasLocationRepo<StandardLocation, StandardLocation>,
     HasHouseholdRepo<MutableHousehold, Household>,
     HasCarRepo<MutablePrivateCar, PrivateCar>,
     HasPersonRepo<MutablePerson, Person>,
@@ -272,7 +280,7 @@ class RastattContext:
     override lateinit var impedance: Impedance
     // the impedance is passed as supplier, since it is loaded by a model step after the context is created
     override var modeAvailability: ModeAvailabilityModel = tutorialModeAvailabilityRules { impedance }
-    override lateinit var destinationChoiceModel: FixedChoiceModel<StandardLocation, DestinationChoiceCharacteristics>
+    override lateinit var destinationChoiceModel: FixedChoiceModel<LocationId, DestinationChoiceCharacteristics>
 //    =
 //        WrappedDestinationChoice(
 //            { impedance },
@@ -289,7 +297,7 @@ class RastattContext:
     }
     override val modeChoiceModel: FixedChoiceModel<Mode, ModeChoiceCharacteristics> by lazy{
         context(impedance) {
-            tutorialModeChoiceModel(zoneRepository::getValue)
+            tutorialModeChoiceModel { getZone(it) }
         }
     }
     override val choiceModelModes: ChoiceModelModes = tutorialChoiceModelModes
@@ -301,7 +309,8 @@ class RastattContext:
     override lateinit var attractiveness: AttractivenessModel
     override val execMode: ExecutionMode = ExecutionMode()
     override val report: ReportBuilder = initReport()
-    override val mutableZoneRepository: MutableRepository<MaximalZone, ZoneId> = MapRepository("zone")
+    override val mutableZoneRepository: MutableRepository<MaximalZone, LocationId> = MapRepository("zone")
+    override val mutableLocationRepository: MutableRepository<StandardLocation, LocationId> = MapRepository("location")
     override val mutableHouseholdRepository: MutableRepository<MutableHousehold, HouseholdId> = MapRepository("household")
     override val mutableCarRepository: MutableRepository<MutablePrivateCar, CarId> = MapRepository("car")
     override val mutablePersonRepository: MutableRepository<MutablePerson, PersonId> = MapRepository("person")
@@ -345,6 +354,13 @@ fun main(args: Array<String>) {
         // Define the spatial zones and their properties for the study area.
         zones(sealed = true) {
             loadZones(zoneCsv())
+        }
+
+        // Load the locations of the long-term model: homes, opportunities (workplaces, schools, shops, ...) with their
+        // purpose and attractivity, and add the zone centroids, which are the zone-level destinations.
+        locations(sealed = true) {
+            loadLocations(locationCsv())
+            addZoneCentroids()
         }
 
         // Define how attractive each zone is for different activities (e.g., work, shopping).
@@ -404,17 +420,11 @@ fun main(args: Array<String>) {
                 // Read scheduled activities from CSV.
                 loadActivities(plannedActivityCsv())
 
-                // Link specific activities (like 'Home') to fixed locations.
-                // Workaround: the long-term output writes the location column as (lat, lon), but parseWGS
-                // reads the first value as x. Swap the coordinates back until this is fixed in the framework.
+                // Link specific activities (like 'Home') to fixed locations. The long-term output references the
+                // locations (e.g. the opportunity of the workplace) by their id, see the locations step above.
                 fixedDestinations(
                     homeActivity = TutorialActivity.HOME,
-                    fixedDestinationCsv(parser = fixedDestinationCsvParser {
-                        pointAndRoadPositionParser = PointAndRoadPositionParser { string ->
-                            val (point, roadAccess) = PointAndRoadPositionParser.parseWGS.parse(string)
-                            PointCreator.createWGS(point.y, point.x) to roadAccess
-                        }
-                    }),
+                    fixedDestinationCsv(),
                 )
             }
 
@@ -434,6 +444,9 @@ fun main(args: Array<String>) {
 
         // Initialize decision-making models for destination choice.
         loadDestinationChoiceModel(::tutorialDestinationChoiceModelWith)
+        // The destination choice selects a zone; then an opportunity of the trip purpose in that zone is selected,
+        // weighted by its attractivity.
+        addOpportunityChoice()
 
         // Convert static data into active agents ready for the agent-based simulation.
         buildSimulationAgents( // TODO maybe create individual model steps to set up the state machines
@@ -556,7 +569,7 @@ fun main(args: Array<String>) {
                 activitiesCsv.toString(),
                 "location_x", "location_y", "zone", "purpose", "start_sim_sec", "duration_min"
             ) {
-                val position = it.location.position
+                val position = getLocation(it.location).position
                 log(position.x, position.y, it.location.zoneId.value    , it.type, it.startTime.secondsSinceStart, it.duration.minutes)
             }
         }

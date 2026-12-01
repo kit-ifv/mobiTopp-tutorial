@@ -38,10 +38,10 @@ val NumberOfCarsCharacteristics.householdType: Int get() = household.type.code
 // RegioStaR7 category 1..7 (RegioStaR7 code 71..77 minus 70), as used in the estimation (b_regiotyp_*).
 // The zones are coded as RegioStaR17 (e.g. 123), comparing that code with 1..7 never matched.
 val NumberOfCarsCharacteristics.homeRegionType: Int get() =
-    household.attributes.location.regionType.toRegioStaR17().toRegioStaR7().code - 70
+    household.attributes.homeRegionType.toRegioStaR17().toRegioStaR7().code - 70
 
 val NumberOfCarsCharacteristics.householdNumberOfLicense: Int get() = household.members.count { it.hasLicence }
 
 
-val NumberOfCarsCharacteristics.regioStaRGem5Code: Int get() = household.attributes.location.regionType.toRegioStaR17().toRegioStaRGem5().code
+val NumberOfCarsCharacteristics.regioStaRGem5Code: Int get() = household.attributes.homeRegionType.toRegioStaR17().toRegioStaRGem5().code
 

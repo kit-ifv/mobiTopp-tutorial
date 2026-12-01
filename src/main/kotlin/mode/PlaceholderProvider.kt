@@ -1,7 +1,7 @@
 package mode
 
 import edu.kit.ifv.domain.shared.enums.Mode
-import edu.kit.ifv.domain.shared.location.StandardLocation
+import edu.kit.ifv.domain.shared.location.LocationId
 import edu.kit.ifv.domain.simulation.agent.PersonAgent
 import edu.kit.ifv.domain.simulation.behavior.availability.ModeResource
 import edu.kit.ifv.domain.simulation.behavior.availability.NoResourceMode
@@ -19,7 +19,7 @@ class PlaceholderProvider(override val mode: Mode) : AvailabilityRule {
     override fun providerAvailability(
         agent: PersonAgent,
         time: AbsoluteTime,
-        destination: StandardLocation
+        destination: LocationId
     ): ProviderAvailability {
         return ProviderAvailability(
             mode = mode,

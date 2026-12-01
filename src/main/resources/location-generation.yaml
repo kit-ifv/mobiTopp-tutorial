@@ -1,0 +1,67 @@
+# Location generation of the Rastatt long-term model (MainLongTerm.kt): homes and opportunities as specific
+# locations in their zone, connected to the nearest road of the zone.
+#
+# Sources: the Visum net file of Rastatt (zones with polygons, road network). It has no land-use territories, so the
+# locations are placed around the zone centroids (AROUND_CENTROID) instead of in land use (RANDOM_IN_LAND_USE).
+# data/network/rastatt.net.bz2 is the net of mobitopp-rastatt reduced to the tables needed here (zones, surfaces,
+# nodes, links, connectors, POIs; without turns, link polygons and public transport) and is read compressed.
+# The number of opportunities of a purpose follows the zone attractivities: attractivity / averageSize locations per
+# zone (at least one in zones with attractivity, none in zones without), sharing the zone attractivity equally
+# (ATTRACTIVITY_UNIFORM). With ATTRACTIVITY_SCALED_LOGNORMAL (parameter stdDeviation) the locations of a zone get
+# different sizes instead, see docs/location_generation.md.
+
+global:
+  srid: 25832                       # ETRS89 / UTM zone 32N, metric CRS of all geometric calculations
+  zones: data/network/rastatt.net.bz2   # WGS84 coordinates, zone NO = zone id
+  network:                          # the road network of the same net file
+    roadAccess:
+      by: NEAREST_LINK_IN_ZONE
+      linkSelection: TOUCHING
+  attractivity: data/zone-repository/attractivities.csv
+
+homeLocations:
+  location:
+    by: AROUND_CENTROID
+    radius: 150                     # m
+  nearestRoadAccess:
+    snapToRoad: true
+    addLateralDistance: true
+
+opportunities:
+  WORK:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 200 }
+    location: { by: AROUND_CENTROID, radius: 150 }
+    nearestRoadAccess: { snapToRoad: true }
+  BUSINESS:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 200 }
+    sameAs: WORK
+  SERVICE:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 100 }
+    sameAs: WORK
+  PRIVATE_BUSINESS:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 100 }
+    sameAs: WORK
+  SHOPPING_DAILY:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 300 }
+    sameAs: WORK
+  SHOPPING_OTHER:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 200 }
+    sameAs: WORK
+  LEISURE_INDOOR:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 200 }
+    sameAs: WORK
+  LEISURE_OUTDOOR:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 300 }
+    sameAs: WORK
+  PRIVATE_VISIT:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 300 }
+    sameAs: WORK
+  EDUCATION_PRIMARY:                # about one primary school per zone with primary education
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 1000 }
+    sameAs: WORK
+  EDUCATION_SECONDARY:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 2000 }
+    sameAs: WORK
+  EDUCATION_TERTIARY:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 5000 }
+    sameAs: WORK

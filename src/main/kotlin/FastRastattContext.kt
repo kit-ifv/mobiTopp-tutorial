@@ -5,6 +5,7 @@ import edu.kit.ifv.application.steps.HasChoiceModelModes
 import edu.kit.ifv.application.steps.HasDrtProviderAgentRepo
 import edu.kit.ifv.application.steps.HasDrtProviderRepo
 import edu.kit.ifv.application.steps.HasHouseholdRepo
+import edu.kit.ifv.application.steps.HasLocationRepo
 import edu.kit.ifv.application.steps.HasModeChoiceModel
 import edu.kit.ifv.application.steps.HasModes
 import edu.kit.ifv.application.steps.HasMutableArrayBackedImpedance
@@ -34,9 +35,9 @@ import edu.kit.ifv.domain.shared.datastructure.schedule.replanning.HomeActivityE
 import edu.kit.ifv.domain.shared.datastructure.schedule.replanning.ReplanningStrategy
 import edu.kit.ifv.domain.shared.enums.Mode
 import edu.kit.ifv.domain.shared.location.ArrayBackedImpedance
+import edu.kit.ifv.domain.shared.location.LocationId
 import edu.kit.ifv.domain.shared.location.StandardLocation
 import edu.kit.ifv.domain.shared.location.zone.MaximalZone
-import edu.kit.ifv.domain.shared.location.zone.ZoneId
 import edu.kit.ifv.domain.simulation.agent.DrtProviderAgent
 import edu.kit.ifv.domain.simulation.agent.PersonAgent
 import edu.kit.ifv.domain.simulation.agent.SharingProviderAgent
@@ -71,6 +72,7 @@ import util.tutorialChoiceModelPurposes
 
 class FastRastattContext:
     HasZoneRepo<MaximalZone, MaximalZone>,
+    HasLocationRepo<StandardLocation, StandardLocation>,
     HasHouseholdRepo<MutableHousehold, Household>,
     HasCarRepo<MutablePrivateCar, PrivateCar>,
     HasPersonRepo<MutablePerson, Person>,
@@ -96,11 +98,11 @@ class FastRastattContext:
     override lateinit var impedance: ArrayBackedImpedance
     // the impedance is passed as supplier, since it is loaded by a model step after the context is created
     override var modeAvailability: ModeAvailabilityModel = tutorialModeAvailabilityRules { impedance }
-    override var destinationChoiceModel: FixedChoiceModel<StandardLocation, DestinationChoiceCharacteristics> =
+    override var destinationChoiceModel: FixedChoiceModel<LocationId, DestinationChoiceCharacteristics> =
         WrappedDestinationChoice(
             { impedance },
             { attractiveness },
-            choicesSpawner = { zoneRepository.elements.map { it.centroidLocation }.toSet() },
+            choicesSpawner = { zoneRepository.elements.map { it.id }.toSet() }, // the zones (their centroid locations)
             identifiableMap = { it.zoneId },
             name = "FastDestinationChoiceModel",
             modeAvailability = modeAvailability
@@ -112,7 +114,7 @@ class FastRastattContext:
     }
     override val modeChoiceModel: FixedChoiceModel<Mode, ModeChoiceCharacteristics> by lazy{
         context(impedance) {
-            tutorialModeChoiceModel(zoneRepository::getValue)
+            tutorialModeChoiceModel { getZone(it) }
         }
     }
     override val choiceModelModes: ChoiceModelModes = tutorialChoiceModelModes
@@ -124,7 +126,8 @@ class FastRastattContext:
     override lateinit var attractiveness: AttractivenessModel
     override val execMode: ExecutionMode = ExecutionMode()
     override val report: ReportBuilder = initReport()
-    override val mutableZoneRepository: MutableRepository<MaximalZone, ZoneId> = MapRepository("zone")
+    override val mutableZoneRepository: MutableRepository<MaximalZone, LocationId> = MapRepository("zone")
+    override val mutableLocationRepository: MutableRepository<StandardLocation, LocationId> = MapRepository("location")
     override val mutableHouseholdRepository: MutableRepository<MutableHousehold, HouseholdId> = MapRepository("household")
     override val mutableCarRepository: MutableRepository<MutablePrivateCar, CarId> = MapRepository("car")
     override val mutablePersonRepository: MutableRepository<MutablePerson, PersonId> = MapRepository("person")

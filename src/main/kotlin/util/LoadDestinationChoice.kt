@@ -9,7 +9,7 @@ import edu.kit.ifv.core.modelsteps.steps.repositoryDependentStep
 import edu.kit.ifv.core.results.plots.modeStringColor
 import edu.kit.ifv.domain.shared.behavior.AttractivenessModel
 import edu.kit.ifv.domain.shared.location.Impedance
-import edu.kit.ifv.domain.shared.location.StandardLocation
+import edu.kit.ifv.domain.shared.location.LocationId
 import edu.kit.ifv.domain.shared.location.zone.MaximalZone
 import edu.kit.ifv.domain.simulation.behavior.availability.ModeAvailabilityModel
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.DestinationChoiceCharacteristics
@@ -19,7 +19,7 @@ import edu.kit.ifv.mobitopp.discretechoice.models.UtilityBasedChoiceModel
 
 fun <C> C.loadDestinationChoiceModel(
     choiceModelFactory: (Impedance, AttractivenessModel, ModeAvailabilityModel) ->
-    UtilityBasedChoiceModel<StandardLocation, DestinationChoiceCharacteristics> = { _,_,_ -> this.legacyDestinationChoice },
+    UtilityBasedChoiceModel<LocationId, DestinationChoiceCharacteristics> = { _,_,_ -> this.legacyDestinationChoice },
 ) where C : HasZoneRepo<*, MaximalZone>, C : HasMutableDestinationChoiceModel,
         C : HasImpedance, C : HasAttractivenessModel, C : HasMutableModeAvailabilityModel =
     repositoryDependentStep(
@@ -32,7 +32,7 @@ fun <C> C.loadDestinationChoiceModel(
             model as? FixedChoiceModel
                 ?: model.fixed(
                     zoneRepository.elements.filter { it.isDestination }.map {
-                        it.centroidLocation
+                        it.id // the zone (its centroid location), see addOpportunityChoice
                     }.toSet(),
                 )
     }

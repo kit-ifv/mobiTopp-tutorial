@@ -5,8 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import edu.kit.ifv.domain.jackson.standardCSVParse
 import edu.kit.ifv.domain.shared.enums.areatype.RegioStaR17
 import edu.kit.ifv.domain.shared.enums.areatype.RegionType
-import edu.kit.ifv.domain.shared.location.StandardLocation
-import edu.kit.ifv.domain.shared.location.StandardLocationImpl
+import edu.kit.ifv.domain.shared.location.LocationId
 import edu.kit.ifv.domain.shared.location.zone.Zone
 import edu.kit.ifv.domain.shared.location.zone.ZoneId
 import edu.kit.ifv.domain.shared.location.zone.attributes.HasCentroid
@@ -21,10 +20,10 @@ import kotlin.io.path.Path
 import kotlin.io.path.inputStream
 
 class RastattZone(
-    override val zoneId: ZoneId,
+    override val id: LocationId,
     override val attributes: RastattZoneAttributes
-) : Zone<RastattZoneAttributes, > {
-    override val centroidLocation: StandardLocation = StandardLocationImpl(attributes.centroid, this,)
+) : Zone<RastattZoneAttributes> {
+    override val centroidLocation: Point get() = attributes.centroid
     companion object {
         fun fromCsv(path: Path = Path("data/zone-repository/zones.csv")): List<RastattZone> {
             val dtos = standardCSVParse<ZoneAttributesRecord>(path.inputStream(), charset = Charset.forName
@@ -33,7 +32,7 @@ class RastattZone(
         }
         fun fromRecord(elements: Collection<ZoneAttributesRecord>): List<RastattZone> {
             return elements.map { RastattZone(
-                ZoneId(it.zoneId),
+                LocationId.create(ZoneId(it.zoneId)),
                 RastattZoneAttributes(
                     regionType = RegioStaR17.decode(it.regionTypeCode),
                     centroid = GeometryFactory(PrecisionModel(), 4326).createPoint(it.coordinate)

@@ -92,7 +92,7 @@ val BikesharingCharacteristics.isEmploymentOther: Boolean get() = !JOBS.contains
 // RegioStaR7 category 1..7 (RegioStaR7 code 71..77 minus 70), as used in the estimation (b_regiotyp_*).
 // The zones are coded as RegioStaR17 (e.g. 123), comparing that code with 1..7 never matched.
 val BikesharingCharacteristics.homeRegionType: Int get() =
-    person.household.attributes.location.regionType.toRegioStaR17().toRegioStaR7().code - 70
+    person.household.attributes.homeRegionType.toRegioStaR17().toRegioStaR7().code - 70
 
 val BikesharingCharacteristics.hasBike: Boolean get() = person.attributes.hasBicycle
 

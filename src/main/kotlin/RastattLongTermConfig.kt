@@ -13,4 +13,6 @@ data class RastattLongTermConfig(
     val commuterFilePath: Path = Path("src/main/resources/commuters-rastatt.csv"),
     val carDistanceMatrixPath: Path = Path("data/matrix/other/CAR_DIS.mtx.bz2"),
     val modernizedOutputDirectory: Path = Path("results/long-term-modernized/"),
+    /** Homes and opportunities (work, schools, shops, ...), see the yaml file. */
+    val locationGenerationConfigPath: Path = Path("src/main/resources/location-generation.yaml"),
 )

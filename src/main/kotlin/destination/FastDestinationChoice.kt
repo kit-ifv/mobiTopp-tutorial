@@ -4,7 +4,7 @@ import edu.kit.ifv.domain.shared.behavior.AttractivenessCacher
 import edu.kit.ifv.domain.shared.behavior.AttractivenessModel
 import edu.kit.ifv.domain.shared.enums.person.Employment
 import edu.kit.ifv.domain.shared.location.ArrayBackedImpedance
-import edu.kit.ifv.domain.shared.location.StandardLocation
+import edu.kit.ifv.domain.shared.location.LocationId
 import edu.kit.ifv.domain.shared.location.zone.ZoneId
 import edu.kit.ifv.domain.simulation.behavior.availability.ModeAvailabilityModel
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.*
@@ -54,27 +54,27 @@ class WrappedDestinationChoice(
     // Because the short term config system tries to build things, i need to pass on all stuff as supplier lambdas and lazy constructors
     val impedanceSpawner: () -> ArrayBackedImpedance,
     val attractivenessModelSpawner: () -> AttractivenessModel,
-    val identifiableMap: (StandardLocation) -> ZoneId = { it.zoneId },
-    choicesSpawner: () -> Set<StandardLocation>,
+    val identifiableMap: (LocationId) -> ZoneId = { it.zoneId },
+    choicesSpawner: () -> Set<LocationId>,
     val modeAvailability: ModeAvailabilityModel,
     override val name: String,
 
-    ) : CharacteristicMapperChoiceModel<StandardLocation, DestinationChoiceCharacteristics, AttributesAndArrays>(){
+    ) : CharacteristicMapperChoiceModel<LocationId, DestinationChoiceCharacteristics, AttributesAndArrays>(){
 
-    val delegatedChoiceModel: FixedChoiceModel<StandardLocation, AttributesAndArrays> by lazy { FastDestinationChoice(
+    val delegatedChoiceModel: FixedChoiceModel<LocationId, AttributesAndArrays> by lazy { FastDestinationChoice(
         parameters = DestinationChoiceParameters(),
         name = "MyIndexBasedSelectionModel",
         // Share the same set, so that the utility array indices match indexMap and contiguousArrays
         choices = choices,
     )}
 
-    override val delegateChoiceModel: FixedChoiceModel<StandardLocation, AttributesAndArrays>
+    override val delegateChoiceModel: FixedChoiceModel<LocationId, AttributesAndArrays>
         get() = delegatedChoiceModel
 
 
     override val choices by lazy( choicesSpawner )
 
-    val alternativeOrder: List<StandardLocation> by lazy { choices.toList() }
+    val alternativeOrder: List<LocationId> by lazy { choices.toList() }
 
     val indexMap: Map<ZoneId, Int> by lazy {
         alternativeOrder.withIndex().associate { identifiableMap(it.value) to it.index }
@@ -96,7 +96,7 @@ class WrappedDestinationChoice(
         )
     }
 
-    override fun fixed(choices: Set<StandardLocation>): FixedChoiceModel<StandardLocation, DestinationChoiceCharacteristics> {
+    override fun fixed(choices: Set<LocationId>): FixedChoiceModel<LocationId, DestinationChoiceCharacteristics> {
         return WrappedDestinationChoice(
             impedanceSpawner = impedanceSpawner,
             attractivenessModelSpawner = attractivenessModelSpawner,
@@ -168,8 +168,8 @@ data class AttributesAndArrays(
 class FastDestinationChoice(
     parameters: DestinationChoiceParameters,
     override val name: String,
-    override val choices: Set<StandardLocation>,
-) : BatchUtilityChoiceModel<AttributesAndArrays, DestinationChoiceParameters, StandardLocation>(parameters = parameters) {
+    override val choices: Set<LocationId>,
+) : BatchUtilityChoiceModel<AttributesAndArrays, DestinationChoiceParameters, LocationId>(parameters = parameters) {
     val attrAge = parameters.run {
         doubleArrayOf(
             shift_age_1_on_logsum_attr,

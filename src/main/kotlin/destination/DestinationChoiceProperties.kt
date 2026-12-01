@@ -6,6 +6,7 @@ import edu.kit.ifv.domain.shared.enums.household.EconomicStatus
 import edu.kit.ifv.domain.shared.enums.person.Employment
 import edu.kit.ifv.domain.shared.enums.person.Sex
 import edu.kit.ifv.domain.shared.location.Impedance
+import edu.kit.ifv.domain.shared.location.LocationId
 import edu.kit.ifv.domain.shared.location.StandardLocation
 import edu.kit.ifv.domain.simulation.behavior.availability.ModeAvailabilityModel
 import edu.kit.ifv.domain.simulation.behavior.destinationchoice.DestinationAlternative
@@ -79,9 +80,9 @@ val DestinationAlternative.travelDistanceKm: Double get() = impedance.distance(o
 val DestinationAlternative.employmentIsSomeEducationType get() = isEmploymentStudent || isEmploymentStudentPrimary || isEmploymentStudentSecondary || isEmploymentStudentTertiary || isEmploymentEducation
 
 private val DestinationAlternative.nextFixedActivity
-    get() = person.schedule.activities().find { it.location != StandardLocation.LOCATIONUNKNOWN }
+    get() = person.schedule.activities().find { it.location != StandardLocation.LOCATION_UNKNOWN.id }
 
-private val DestinationAlternative.nextFixedDestination: StandardLocation
+private val DestinationAlternative.nextFixedDestination: LocationId
     get() = nextFixedActivity?.location ?: person.household.location
 
 private val DestinationAlternative.nextFixedActivityEnd: AbsoluteTime
@@ -143,7 +144,7 @@ val DestinationAlternative.isAnyLeisurePurpose: Boolean get() = (purpose in leis
 
 context(attractivityModel: AttractivenessModel)
 val DestinationAlternative.attractivity: Double get() = attractivityModel.attractivenessFor(
-    choice.zoneId,
+    choice,
     purpose
 ).value
 
