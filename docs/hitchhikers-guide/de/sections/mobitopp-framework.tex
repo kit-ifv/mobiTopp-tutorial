@@ -10,7 +10,8 @@ Behandelt werden:
     \item das Einlesen von CSV-Dateien (\cref{sec:fw-csv}),
     \item Agenten, Events und Zustandsautomaten (\cref{sec:fw-statemachine}),
     \item die Regeln zur Verkehrsmittelverfügbarkeit (\cref{sec:fw-availability}),
-    \item die Definition von Wahlmodellen mit der Kotlin-DSL (\cref{sec:fw-choicemodels}) und
+    \item die Definition von Wahlmodellen mit der Kotlin-DSL (\cref{sec:fw-choicemodels}),
+    \item die Ortsgenerierung des Langfristmodells und ihre Verwendung im Kurzfristmodell (\cref{sec:fw-locations}) und
     \item die Ausgabe von Ergebnissen als Plots und CSV-Dateien (\cref{sec:fw-results}).
 \end{itemize}
 
@@ -889,6 +890,362 @@ Das Rastatt-Beispiel passt grob zu den MiD-Daten des passenden Raumtyps.
 
 Parameter-Änderungen sollten nachvollziehbar dokumentiert werden, entweder relativ zu den Standard-Parametern oder relativ zu einem anderen Szenario bzw. Kalibrierungsschritt.
 Dafür eignen sich die Szenario-Parameter-Listen aus \cref{sec:dcm-parameters}, oder die Änderung wird direkt am Standardwert vermerkt, wie in den Parameter-Listen des Tutorials (z.B. \code{val b\_weibl: Double = 0.0756731876254076 + 0.2}).
+
+%==================================================================================================
+\section{Ortsgenerierung}
+\label{sec:fw-locations}
+
+Das Langfristmodell (Populationssynthese) erzeugt \emph{konkrete Orte} innerhalb der Zonen: einen Wohnort je Haushalt und \emph{Gelegenheiten} (Arbeitsplätze, Schulen, Geschäfte, \dots) je Aktivitätszweck.
+Sie werden in \code{location.csv} geschrieben, die das Kurzfristmodell (Nachfragesimulation) einliest, sodass Haushalte, feste Ziele und simulierte Aktivitäten über ihre Id auf dieselben Orte verweisen.
+Alle Einstellungen werden in einer YAML-Datei vorgenommen, der \emph{Ortsgenerierungs-Konfiguration} (location generation config).
+Ein vollständiges Beispiel mit allen Optionen ist \code{src/main/resources/location-generation-example.yaml} des Frameworks; das Tutorial verwendet \code{src/main/resources/location-generation.yaml}.
+Dieselbe Beschreibung findet sich in \code{docs/location\_generation.md}.
+
+\subsection{Orts-Ids}
+\label{sec:fw-locations-ids}
+
+Eine Orts-Id (\code{LocationId}) ist ein \code{Long}, der aus zwei Teilen besteht: der Id der Zone, in der der Ort liegt, und einem Ortszähler.
+Intern werden beide durch Bitverschiebung der Zonen-Id in einen einzigen \code{Long}-Wert gepackt: \code{id = zoneId << 26 | localId} (\cref{tab:fw-locations-ids}).
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}llp{11cm}@{}}
+\toprule
+\textbf{Teil} & \textbf{Bits} & \textbf{Bedeutung} \\
+\midrule
+Zonen-Id & obere 38 & \code{ZoneId} der Zone, in der der Ort liegt, \code{id ushr 26}. \\
+lokale Id & untere 26 & Nummer des Ortes innerhalb der Zone, \code{id and (2\textasciicircum{}26 - 1)}. \\
+\bottomrule
+\end{tabular}
+\caption{Bestandteile einer Orts-Id}
+\label{tab:fw-locations-ids}
+\end{table}
+
+Die lokale Id 0 ist der \emph{Zonenschwerpunkt}: \code{LocationId.create(zoneId)} ist der Ort der Zone selbst.
+Modelle auf Zonenebene (z.\,B. eine Zielwahl über Zonen) wählen diese Schwerpunkt-Orte; die unten beschriebenen Schritte für Gelegenheiten ersetzen sie durch konkrete Orte.
+Neue Orts-Ids (und damit neue Orte) können nur innerhalb eines \code{LocationId.withNewLocations}-Blocks erzeugt werden, den die Schritte der Ortsgenerierung verwenden.
+Aus Dateien gelesene Ids werden mit \code{LocationId.advancePast} registriert, sodass neue Ids nie mit geladenen kollidieren.
+
+\subsection{Die Ortsgenerierungs-Konfiguration}
+\label{sec:fw-locations-config}
+
+Die Konfiguration besteht aus drei Abschnitten: \code{global} (Eingangsdaten und Einstellungen für alle Zwecke), \code{homeLocations} (ein Ort je Haushalt, Zweck HOME) und \code{opportunities} (vorab erzeugte Orte, ein Eintrag je Zweck, z.\,B. \code{WORK}).
+Die Zwecknamen sind Namen von Aktivitätstypen des Projekts; sie werden mit der Funktion \code{purposeOf} dekodiert, die \code{createLocationService} übergeben wird (z.\,B. \code{TutorialActivity::valueOf}).
+Die Konfiguration wird geprüft, bevor etwas gelesen wird; alle Fehler (fehlende Dateien, unbekannte Optionen, widersprüchliche Einstellungen) werden gemeinsam gemeldet.
+
+\subsubsection{Der Abschnitt \texttt{global}}
+
+Der Abschnitt \code{global} legt die wichtigsten Datenquellen der Ortsgenerierung fest, darunter Straßennetz, Zonen- und Flächennutzungspolygone sowie die Zonenattraktivität (\cref{tab:fw-locations-global}).
+Einige seiner Einstellungen sind Standardwerte für alle Zwecke der Konfiguration, sofern die Konfiguration eines Zwecks sie nicht mit eigenen Einstellungen oder Datenquellen überschreibt.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lp{12.2cm}@{}}
+\toprule
+\textbf{Schlüssel} & \textbf{Bedeutung} \\
+\midrule
+\code{srid} & Metrisches Koordinatensystem (EPSG-Code) aller geometrischen Berechnungen, z.\,B. \code{25832} (ETRS89 / UTM 32N). \\
+\code{zones} & Zonenpolygone: eine Visum-Netzdatei (\code{.net}, auch komprimiert, z.\,B. \code{.net.bz2}), deren Zonen über die Visum-Id oder, falls die Zone keine hat, über die Zonen-Id zugeordnet werden; oder ein GeoJSON/GeoPackage als Objekt mit \code{file}, \code{idProperty} (Eigenschaft mit der Zonen-Id) und optional \code{srid} und \code{layer} (GeoPackage-Tabelle). \\
+\code{visumLocale} & Optionale Spaltennamen, die von den mobiToppIO-Standards abweichen, je Tabelle \code{connector}, \code{node}, \code{link}, \code{zone}, \code{polyZone}. \\
+\code{landUse}* & Flächennutzungspolygone mit ihrem Typ (\code{file}, \code{typeProperty}): GeoJSON, GeoPackage (\code{layer}) oder die Gebiete einer Visum-Netzdatei (Tabelle \code{Gebiete}, \code{typeProperty} ist eine ihrer Spalten, z.\,B. \code{CODE\_LC}). \\
+\code{landUseWeights}* & Gewicht jedes Flächennutzungstyps je Zweck: \code{file} (CSV), \code{purposeColumn} (Zeilen nach dem Zwecknamen oder \code{label} gefiltert), \code{typeColumn} (Standard \code{landUseType}), \code{weightColumn} (Standard \code{weight}); oder direkt als \code{weights}. \\
+\code{network} & Straßennetz für die Straßenanbindung: \code{file} (standardmäßig die Zonendatei, falls diese eine Visum-Netzdatei ist), \code{srid} und \code{roadAccess} (siehe unten). \\
+\code{maxLateralDistance} & Maximaler zufälliger Abstand neben der Straße in m für \code{addLateralDistance} (Standard 10). \\
+\code{buildings}* & Standard-Gebäudegrundrisse für die Gebäude-Algorithmen (\code{file}, \code{typeProperty}, z.\,B. das OSM-Tag \code{building}). \\
+\code{keepDrawnBuildings}* & \code{true} (Standard): ein Gebäude kann beliebig viele Orte erhalten; \code{false}: höchstens einen. \\
+\code{keepDrawnBuildingsByType} & Dasselbe je Gebäudetyp, z.\,B. \code{house: false}. \\
+\code{attractivity} & CSV-Datei der Zonenattraktivitäten (Trennzeichen \code{;}): Spalte \code{zoneId} und je Zweck eine Spalte \code{Attractivity:<Zweck>}, z.\,B. \code{Attractivity:Work}, \code{Attractivity:Shopping\_Daily}. Benötigt für \code{numberOfLocations} \code{ATTRACTIVITY\_UNIFORM} und \code{ATTRACTIVITY\_SCALED\_LOGNORMAL}; fehlt die Spalte eines Zwecks, erhält jede Zone die Attraktivität 1 (mit Warnung). \\
+\bottomrule
+\end{tabular}
+\begin{minipage}{\linewidth}
+\footnotesize
+* Kann je Zweck überschrieben werden: \code{landUse} und \code{landUseWeights} durch \code{landUse} und \code{landUseWeights} des Zwecks, \code{buildings} durch \code{location.buildings} der Platzierungen \code{BUILDINGS} und \code{BUILDINGS\_BY\_TYPE}, \code{keepDrawnBuildings} durch \code{location.keepDrawnBuildings} der Platzierung \code{BUILDINGS} (\code{BUILDINGS\_BY\_TYPE} verwendet immer die globalen Einstellungen je Typ). Ein Zweck mit \code{sameAs} übernimmt sie vom referenzierten Zweck.
+\end{minipage}
+\caption{Globale Einstellungen der Ortsgenerierungs-Konfiguration}
+\label{tab:fw-locations-global}
+\end{table}
+
+Die Option \code{network.roadAccess} legt fest, an welche Strecke ein Ort angebunden wird (\cref{tab:fw-locations-roadaccess}).
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lp{12.5cm}@{}}
+\toprule
+\textbf{\code{roadAccess.by}} & \textbf{Strecke} \\
+\midrule
+\code{NEAREST\_MIDPOINT} & Die Strecke mit dem nächsten Mittelpunkt. \\
+\code{NEAREST\_LINK} (Standard) & Die nächste Strecke des gesamten Netzes. \\
+\code{NEAREST\_LINK\_IN\_ZONE} & Die nächste Strecke der Zone des Ortes; \code{linkSelection}: \code{CONTAINED}, \code{TOUCHING} (Standard) oder \code{MIN\_LENGTH\_IN\_ZONE} (mit \code{minLengthInZone} in m); \code{roadPosition}: \code{NEAREST\_ON\_LINK} (Standard) oder \code{WITHIN\_ZONE}. \\
+\bottomrule
+\end{tabular}
+\caption{Zuordnung der Orte zu Strecken}
+\label{tab:fw-locations-roadaccess}
+\end{table}
+
+\subsubsection{Die Abschnitte der Zwecke: \texttt{homeLocations} und \texttt{opportunities}}
+
+Nach den Standard-Datenquellen und -Einstellungen im Abschnitt \code{global} wird die Ortsgenerierung je Zweck konfiguriert.
+Wohnorte werden von den übrigen Zwecken unterschieden: Wohnorte werden für jeden Haushalt der Populationssynthese erzeugt, während Gelegenheiten (Aktivitätsorte mit einem Attraktivitätsgewicht) ein Modell für die Anzahl der Gelegenheiten je Zone benötigen.
+
+Neben der Anzahl der Gelegenheiten legt die Ortsgenerierung eines Zwecks ein Verfahren zur Erzeugung einer Koordinate fest sowie ob und wie die Straßenanbindung berechnet wird.
+Eine Straßenanbindung ist der Punkt im Straßennetz, an dem Agenten auf dem Weg von oder zu einem Ort auf die Straße auf- oder von ihr abfahren.
+Sie wird durch eine Strecken-Id (die Id des Straßenabschnitts) und eine relative Position (Wert in $[0,1]$) entlang der Streckenlänge beschrieben.
+\Cref{tab:fw-locations-purpose} zeigt die Einstellungen eines Zwecks.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lp{12.2cm}@{}}
+\toprule
+\textbf{Schlüssel} & \textbf{Bedeutung} \\
+\midrule
+\code{location.by} & Koordinatenerzeugung / Platzierung innerhalb der Zone (\cref{tab:fw-locations-placement}). \\
+\code{nearestRoadAccess} & \code{false} (Standard): keine Straßenanbindung; \code{true}: Anbindung an die zugeordnete Strecke, der Ort behält seine Koordinate; oder ein Objekt mit \code{snapToRoad} (der Ort wird auf die Straße verschoben) und \code{addLateralDistance} (er wird dann um einen zufälligen Abstand bis \code{global.maxLateralDistance} neben die Straße verschoben; benötigt \code{snapToRoad}). \\
+\code{landUse}, \code{landUseWeights} & Eigene Flächennutzung und Gewichte anstelle der globalen. \\
+\code{numberOfLocations} & Nur Gelegenheiten: die Anzahl der Orte je Zone (\cref{tab:fw-locations-number}). \\
+\code{sameAs} & Nur Gelegenheiten: übernimmt die Ortsgenerierung (Platzierung, Gewichte, Straßenanbindung, Flächennutzung, Gebäude) eines zuvor definierten Zwecks; dann dürfen \code{location}, \code{nearestRoadAccess}, \code{landUse} und \code{landUseWeights} nicht gesetzt sein. \code{numberOfLocations} bleibt eigenständig. \\
+\bottomrule
+\end{tabular}
+\caption{Einstellungen eines Zwecks}
+\label{tab:fw-locations-purpose}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lp{10.5cm}@{}}
+\toprule
+\textbf{\code{numberOfLocations.by}} & \textbf{Anzahl der Gelegenheiten je Zone} \\
+\midrule
+\code{ATTRACTIVITY\_UNIFORM} & Zonenattraktivität des Zwecks geteilt durch \code{averageSize} (Attraktivität je Ort, Standard 1), gerundet; mindestens eine in Zonen mit Attraktivität, keine in Zonen ohne. Der alte Name \code{ATTRACTIVITY} wird weiterhin akzeptiert. \\
+\code{ATTRACTIVITY\_SCALED\_LOGNORMAL} & Dieselbe Anzahl wie \code{ATTRACTIVITY\_UNIFORM}, die Gelegenheiten einer Zone erhalten aber unterschiedliche Attraktivitäten (siehe unten); Parameter \code{averageSize} (Standard 1) und \code{stdDeviation} (Standard 0{,}25). \\
+\code{CONSTANT} & \code{perZone} in jeder Zone. \\
+\code{CSV} & Aus \code{file} mit \code{zoneColumn} (Standard \code{zoneId}) und \code{countColumn} (Standard \code{count}); nicht aufgeführte Zonen erhalten keine. \\
+\bottomrule
+\end{tabular}
+\caption{Anzahl der Gelegenheiten je Zone}
+\label{tab:fw-locations-number}
+\end{table}
+
+Jede Gelegenheit hat eine Attraktivität (Größe).
+Sie gewichtet die Gelegenheiten einer Zone, wenn eine Zone durch eine Gelegenheit ersetzt wird: im Langfristmodell bei den festen Zielen (\code{assignOpportunities}), im Kurzfristmodell bei der Zielwahl (\code{addOpportunityChoice}).
+Welche Zonen gewählt werden, ändert sie nicht, nur welche Gelegenheit der gewählten Zone.
+
+\begin{itemize}
+    \item \code{ATTRACTIVITY\_UNIFORM}: Die Gelegenheiten einer Zone teilen sich deren Attraktivität gleichmäßig, jede erhält Zonenattraktivität geteilt durch die Anzahl der Gelegenheiten.
+    \item \code{ATTRACTIVITY\_SCALED\_LOGNORMAL}: Jede Gelegenheit zieht eine Größe $\exp(\sigma \cdot Z)$ mit $Z \sim N(0,1)$ aus einer Lognormalverteilung, $\sigma$ ist \code{stdDeviation}. Die Größen werden anschließend so skaliert, dass ihre Summe die Zonenattraktivität ergibt; sie werden nicht gerundet, jede Gelegenheit behält also eine positive Attraktivität. So entstehen wenige große und viele kleine Gelegenheiten, z.\,B. wenige große Arbeitgeber oder Einkaufszentren neben vielen kleinen.
+    \begin{itemize}
+        \item \code{stdDeviation} ist die Standardabweichung des Logarithmus der Größen. Etwa zwei Drittel der Größen liegen im Bereich $\exp(\pm\sigma)$ um ihren Median: zwischen 0{,}78- und 1{,}28-fach bei 0{,}25, zwischen 0{,}61- und 1{,}65-fach bei 0{,}5 und zwischen 0{,}37- und 2{,}72-fach bei 1{,}0. Bei 0 erhalten alle Gelegenheiten dieselbe Attraktivität wie bei \code{ATTRACTIVITY\_UNIFORM}; negative Werte werden abgelehnt.
+        \item Eine Zone mit nur einer Gelegenheit gibt ihr die gesamte Zonenattraktivität.
+        \item Zufallszahlen: Je Zone und Zweck initialisiert eine Zahl des Zufallsgenerators der Zone (\code{zoneRandom}) den Generator der Größen, auch in Zonen mit einer oder keiner Gelegenheit. Die Größen sind mit demselben Seed reproduzierbar, und geänderte Attraktivitäten verschieben nicht die Zufallszahlen anderer Zwecke oder Zonen.
+    \end{itemize}
+    \item \code{CONSTANT} und \code{CSV}: Jede Gelegenheit hat die Attraktivität 1.
+\end{itemize}
+
+\code{averageSize} muss positiv sein; \code{stdDeviation} ist nur bei \code{ATTRACTIVITY\_SCALED\_LOGNORMAL} erlaubt (\cref{listing:fw-locations-lognormal}).
+
+\begin{listing}[ht]
+\begin{minted}{yaml}
+opportunities:
+  WORK:
+    numberOfLocations:
+      by: ATTRACTIVITY_SCALED_LOGNORMAL
+      averageSize: 200      # Anzahl der Orte = Zonenattraktivität / 200
+      stdDeviation: 0.5     # Größen etwa 0,6- bis 1,65-fach um ihren Median
+    location: { by: AROUND_CENTROID, radius: 150 }
+\end{minted}
+\caption{Gelegenheiten mit lognormal verteilten Größen}
+\label{listing:fw-locations-lognormal}
+\end{listing}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lp{12.5cm}@{}}
+\toprule
+\textbf{\code{location.by}} & \textbf{Platzierung} \\
+\midrule
+\code{AROUND\_CENTROID} & Ein zufälliger Punkt innerhalb von \code{radius} m (Standard 100) um den Zonenschwerpunkt, ohne Flächennutzung. \\
+\code{RANDOM\_IN\_LAND\_USE} & Eine Flächennutzungsfläche der Zone wird nach Gewicht gezogen (siehe unten), dann ein gleichverteilter Zufallspunkt darin. \\
+\code{BUILDINGS} & Ein Gebäude in der gezogenen Fläche; der Ort ist sein Schwerpunkt. Optional \code{buildings} und \code{keepDrawnBuildings}. \\
+\code{BUILDINGS\_BY\_TYPE} & Wie \code{BUILDINGS}, aber nur die angegebenen \code{buildingTypes} (kommagetrennt, alle falls nicht gesetzt); ob gezogene Gebäude weitere Orte erhalten, wird global je Typ festgelegt. \\
+\bottomrule
+\end{tabular}
+\caption{Koordinatenerzeugung / Platzierung der Orte innerhalb ihrer Zone}
+\label{tab:fw-locations-placement}
+\end{table}
+
+Die Platzierungen in der Flächennutzung ziehen die Fläche nach \code{area * weight(purpose, landUseType)}; hat keine Fläche der Zone ein positives Gewicht, nur nach Fläche, und hat die Zone gar keine Flächennutzung, wird die gesamte Zone verwendet.
+
+\subsubsection{Beispiel}
+
+Das Netz des Beispiels enthält Zonenpolygone und das Straßennetz, aber keine Flächennutzung. Die Orte werden daher um die Zonenschwerpunkte platziert und an die nächste Straße ihrer Zone angebunden (\cref{listing:fw-locations-config}).
+
+\begin{listing}[ht]
+\begin{minted}{yaml}
+global:
+  srid: 25832
+  zones: data/network/rastatt.net.bz2   # Zonenpolygone und Straßennetz
+  network:
+    roadAccess:
+      by: NEAREST_LINK_IN_ZONE
+      linkSelection: TOUCHING
+  attractivity: data/zone-repository/attractivities.csv
+
+homeLocations:
+  location:
+    by: AROUND_CENTROID
+    radius: 150
+  nearestRoadAccess:
+    snapToRoad: true
+    addLateralDistance: true
+
+opportunities:
+  WORK:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 200 }
+    location: { by: AROUND_CENTROID, radius: 150 }
+    nearestRoadAccess: { snapToRoad: true }
+  SHOPPING_DAILY:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 300 }
+    sameAs: WORK
+\end{minted}
+\caption{Ortsgenerierungs-Konfiguration des Tutorials (Auszug)}
+\label{listing:fw-locations-config}
+\end{listing}
+
+\subsection{Verwendung im Langfristmodell}
+\label{sec:fw-locations-longterm}
+
+\Cref{listing:fw-locations-longterm} zeigt die Schritte der Ortsgenerierung im Langfristmodell.
+\begin{itemize}
+    \item \code{generateOpportunities} erzeugt die Gelegenheiten aller Zwecke unter \code{opportunities} und gibt einen \code{LocationIndex} zurück (Gelegenheiten nach Zweck und Zone sowie die Zonenschwerpunkte).
+    \item \code{assignHouseholdLocations(purpose, locations)} erzeugt einen Ort je Haushalt einer Zone und speichert seine Id im Haushalt (\code{household.attributes.location}).
+    \item Die Verfahren für feste Ziele (\code{MetricBasedClosestLocation}, \code{CommunityBasedGroupLocator}, \code{MetricBandwidthLocator}, \dots) arbeiten auf Zonen. Sie erhalten die Schwerpunkte der Zonen mit Gelegenheiten (\code{centroidsOfZonesWith}); andernfalls scheitert \code{assignOpportunities} an einer Zone ohne Gelegenheit des Zwecks.
+    \item \code{assignOpportunities} ersetzt jedes feste Ziel, das ein Zonenschwerpunkt ist, durch eine Gelegenheit seines Zwecks in dieser Zone, gezogen nach Attraktivität mit dem Zufallsgenerator der Person. Konkrete Orte bleiben erhalten.
+\end{itemize}
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+PopulationSynthesis(...).execute {
+    // 1. der Ortsdienst der Konfiguration; Eingangsdateien werden bei der ersten Verwendung gelesen, jede einmal
+    val config = LocationGenerationConfig.read(Path("location-generation.yaml"))
+    val locations = config.createLocationService(
+        zones = zones,                          // Zone<Z> mit Z : HasRegionType
+        purposeOf = TutorialActivity::valueOf,  // Zwecknamen der Konfiguration -> Aktivitätstypen
+        repository = locationRepository,        // die erzeugten Orte werden hier hinzugefügt
+        zoneRandom = randomProvider::provideFor // ein reproduzierbarer Zufallsgenerator je Zone
+    )
+    // 2. alle Gelegenheiten, vor den festen Zielen
+    val opportunities = generateOpportunities(locations)   // LocationIndex der Gelegenheiten und Schwerpunkte
+    // 3. Kandidatenzonen der festen Ziele: die Zonen mit Gelegenheiten des Zwecks
+    val workPlaces = opportunities.centroidsOfZonesWith(TutorialActivity.WORK).map { it.id }
+
+    synthesize(...) {
+        ...
+        assignHouseholdLocations(TutorialActivity.HOME, locations)  // ein Wohnort je Haushalt
+        ...
+        assignFixedDestinations { work { ... potentialLocations = workPlaces ... } }  // wählt Zonen
+    }
+    // 4. jede gewählte Zone durch eine Gelegenheit des Zwecks darin ersetzen, gezogen nach Attraktivität
+    assignOpportunities(opportunities)
+
+    writeStandardOutputCSV(...)                                     // enthält location.csv
+}
+\end{minted}
+\caption{Ortsgenerierung im Langfristmodell}
+\label{listing:fw-locations-longterm}
+\end{listing}
+
+\subsection{Ausgabeformat}
+\label{sec:fw-locations-output}
+
+\code{location.csv} (semikolongetrennt) enthält alle Orte des Orts-Repositorys: Zonenschwerpunkte, Wohnorte und Gelegenheiten (\cref{tab:fw-locations-csv}).
+Die anderen Ausgabedateien verweisen über die Id auf die Orte (\cref{tab:fw-locations-references}).
+Die alte \code{opportunity.csv} wird für Auswertungen weiterhin geschrieben; das Kurzfristmodell liest sie nicht.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}llp{12cm}@{}}
+\toprule
+\textbf{Spalte} & \textbf{Typ} & \textbf{Bedeutung} \\
+\midrule
+\code{id} & Long & Orts-Id (Zonen-Id und lokale Id). \\
+\code{x}, \code{y} & Double & Längen- und Breitengrad, WGS84. \\
+\code{road\_id} & Long & Id der Strecke, an die der Ort angebunden ist. Eine negative Id ist die Gegenrichtung der Visum-Strecke; \code{Long.MIN\_VALUE} (\code{-9223372036854775808}) bedeutet keine Straßenanbindung, z.\,B. bei Zonenschwerpunkten und Zwecken ohne \code{nearestRoadAccess}. \\
+\code{road\_pos} & Double & Position auf der Strecke als Anteil ihrer Länge, $[0,1]$. \\
+\code{purpose} & Int & Code des Aktivitätstyps einer Gelegenheit, leer bei anderen Orten. \\
+\code{attractivity} & Double & Attraktivität einer Gelegenheit, leer bei anderen Orten. \\
+\bottomrule
+\end{tabular}
+\caption{Spalten der \code{location.csv}}
+\label{tab:fw-locations-csv}
+\end{table}
+
+\begin{minted}[breakanywhere]{text}
+id;x;y;road_id;road_pos;purpose;attractivity
+410236485632;8.203092575073242;48.85721969604492;-9223372036854775808;0.5;;
+410236485633;8.20126227183112;48.85790459526648;25211;0.5022592064971209;1;198.32571428571427
+\end{minted}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.2cm}p{8cm}@{}}
+\toprule
+\textbf{Datei} & \textbf{Spalte} & \textbf{Inhalt} \\
+\midrule
+\code{household.csv} (alt) & \code{homeLocation} & Orts-Id des Wohnortes (\code{homeX}/\code{homeY} sind 0). \\
+\code{fixeddestination.csv} (alt) & \code{location} & Orts-Id des festen Ziels (\code{locationX}/\code{locationY} sind 0). \\
+\code{fixeddestinations.csv} (modern) & \code{locationId}, \code{locationZoneId} & Orts-Id und ihre Zone. \\
+\bottomrule
+\end{tabular}
+\caption{Verweise auf Orte in den anderen Ausgabedateien}
+\label{tab:fw-locations-references}
+\end{table}
+
+\subsection{Einlesen im Kurzfristmodell}
+\label{sec:fw-locations-shortterm}
+
+Das Kurzfristmodell lädt die Orte direkt nach den Zonen (\cref{listing:fw-locations-shortterm}).
+\begin{itemize}
+    \item \code{locationCsv()} liest \code{sourceFiles.locationCSV} mit dem \code{LocationCsvParser}: Die Zone eines Ortes ergibt sich aus seiner Id, die Koordinate ist WGS84 (\code{x} = Längengrad), und die Straßenanbindung wird aus \code{road\_id} und \code{road\_pos} gelesen. Zeilen mit \code{purpose} werden zu \code{OpportunityLocation}s; zum Dekodieren des Zweckcodes wird eine Konfiguration mit Aktivitätstypen benötigt (\code{ActivityTypesConfig}). Dateien ohne Spalte \code{purpose} werden als einfache Orte gelesen.
+    \item \code{addZoneCentroids()} fügt die Zonenschwerpunkte hinzu, sodass Ziele auf Zonenebene im Orts-Repository gefunden werden. Dateien der Synthese enthalten sie bereits; erneutes Hinzufügen ersetzt sie.
+    \item Haushalte und feste Ziele verweisen über die Id auf Orte. Alte Dateien mit Koordinaten statt Ids funktionieren weiterhin: Der Parser erzeugt je Zeile einen neuen Ort. Wird eine solche Datei aus ihrem Binär-Cache gelesen, werden die erzeugten Orte aus einer zugehörigen Cache-Datei wiederhergestellt (\code{CachedCreatedLocations}).
+    \item \code{addOpportunityChoice()} umhüllt das Zielwahlmodell (\code{withOpportunityChoice}): Das Modell wählt eine Zone, anschließend wird eine Gelegenheit des Wegezwecks in dieser Zone nach Attraktivität mit demselben Zufallsgenerator gezogen. Hat die Zone keine Gelegenheit des Zwecks, bleibt der Zonenschwerpunkt erhalten. Filter müssen dem Zielwahlmodell vor diesem Schritt hinzugefügt werden.
+    \item Damit finden Aktivitäten an konkreten Orten statt: \code{getLocation(activity.location).position} ist die Koordinate des Wohnortes, des festen Ziels oder der gewählten Gelegenheit.
+\end{itemize}
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+zones(sealed = true) {
+    loadZones(zoneCsv())
+}
+locations(sealed = true) {
+    loadLocations(locationCsv())   // location.csv in sourceFiles.dataRepo, binär gecacht
+    addZoneCentroids()             // Schwerpunkt-Ort jeder Zone (lokale Id 0)
+}
+households {
+    loadHouseholds(householdCsv())   // homeLocation: eine Orts-Id der location.csv
+    assignHouseholdLocation()        // behält konkrete Orte, nur Wohnorte auf Zonenebene erhalten einen neuen Ort
+}
+persons {
+    plannedActivities {
+        loadActivities(plannedActivityCsv())
+        fixedDestinations(homeActivity = TutorialActivity.HOME, fixedDestinationCsv())   // Orts-Ids
+    }
+}
+loadDestinationChoiceModel(::tutorialDestinationChoiceModelWith)   // wählt Zonen
+addOpportunityChoice()                                            // dann eine Gelegenheit in der Zone
+\end{minted}
+\caption{Einlesen der Orte im Kurzfristmodell}
+\label{listing:fw-locations-shortterm}
+\end{listing}
+
+Die Binär-Caches (z.\,B. \code{results/short-term/cache}) sind nicht zwischen Framework-Versionen kompatibel und müssen nach einem Update gelöscht werden.
 
 %==================================================================================================
 \section{Ergebnisse: Plots und CSV-Ausgaben}

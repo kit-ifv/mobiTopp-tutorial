@@ -10,7 +10,8 @@ It covers:
     \item reading CSV files (\cref{sec:fw-csv}),
     \item agents, events, and state machines (\cref{sec:fw-statemachine}),
     \item the mode availability rules (\cref{sec:fw-availability}),
-    \item defining choice models with the Kotlin DSL (\cref{sec:fw-choicemodels}), and
+    \item defining choice models with the Kotlin DSL (\cref{sec:fw-choicemodels}),
+    \item the location generation of the long-term model and its use in the short-term model (\cref{sec:fw-locations}), and
     \item writing results as plots and CSV files (\cref{sec:fw-results}).
 \end{itemize}
 
@@ -889,6 +890,362 @@ The Rastatt example roughly matches the MiD data of the corresponding region typ
 
 Parameter changes should be documented in a traceable way, either relative to the default parameters or relative to another scenario or calibration step.
 The scenario parameter lists from \cref{sec:dcm-parameters} are suitable for this, or the change is noted directly at the default value, as in the parameter lists of the tutorial (e.g., \code{val b\_weibl: Double = 0.0756731876254076 + 0.2}).
+
+%==================================================================================================
+\section{Location Generation}
+\label{sec:fw-locations}
+
+The long-term model (population synthesis) generates \emph{specific locations} inside the zones: one home location per household and \emph{opportunities} (workplaces, schools, shops, \dots) per purpose.
+They are written to \code{location.csv}, which the short-term model (demand simulation) reads, so households, fixed destinations, and simulated activities refer to the same locations by id.
+Everything is set up in one YAML file, the \emph{location generation config}.
+A complete example with all options is \code{src/main/resources/location-generation-example.yaml} of the framework; the tutorial uses \code{src/main/resources/location-generation.yaml}.
+The same description can be found in \code{docs/location\_generation.md}.
+
+\subsection{Location Ids}
+\label{sec:fw-locations-ids}
+
+A location id (\code{LocationId}) is a \code{Long} that consists of two parts: the id of the zone a location is contained by, and a location counter.
+Internally, both are packed into a single \code{Long} value by bit-shifting the zone id: \code{id = zoneId << 26 | localId} (\cref{tab:fw-locations-ids}).
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}llp{11cm}@{}}
+\toprule
+\textbf{Part} & \textbf{Bits} & \textbf{Meaning} \\
+\midrule
+zone id & upper 38 & \code{ZoneId} of the zone the location lies in, \code{id ushr 26}. \\
+local id & lower 26 & Number of the location inside the zone, \code{id and (2\textasciicircum{}26 - 1)}. \\
+\bottomrule
+\end{tabular}
+\caption{Parts of a location id}
+\label{tab:fw-locations-ids}
+\end{table}
+
+The local id 0 is the \emph{zone centroid}: \code{LocationId.create(zoneId)} is the location of the zone itself.
+Zone-level models (e.g., a destination choice over zones) select these centroid locations; the opportunity steps described below replace them by specific locations.
+New location ids (and therefore new locations) can only be created inside a \code{LocationId.withNewLocations} scope, which the location generation steps use.
+Ids read from files are registered with \code{LocationId.advancePast}, so new ids never collide with loaded ones.
+
+\subsection{The Location Generation Config File}
+\label{sec:fw-locations-config}
+
+The config consists of three sections: \code{global} (input data and settings shared by all purposes), \code{homeLocations} (one location per household, purpose HOME), and \code{opportunities} (locations generated in advance, one entry per purpose, e.g., \code{WORK}).
+Purpose names are activity type names of the project, decoded by the function \code{purposeOf} passed to \code{createLocationService} (e.g., \code{TutorialActivity::valueOf}).
+The config is validated before anything is read; all errors (missing files, unknown options, contradicting settings) are reported together.
+
+\subsubsection{The \texttt{global} Section}
+
+The \code{global} section defines the main data sources of the location generation, including road network, zone and land-use polygons, and zone attractivity (\cref{tab:fw-locations-global}).
+Some of its settings are defaults for all purposes of the config, unless the purpose-specific config overwrites them with its own settings or data sources.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lp{12.2cm}@{}}
+\toprule
+\textbf{Key} & \textbf{Meaning} \\
+\midrule
+\code{srid} & Metric CRS (EPSG code) of all geometric calculations, e.g., \code{25832} (ETRS89 / UTM 32N). \\
+\code{zones} & Zone polygons: a Visum net file (\code{.net}, also compressed, e.g., \code{.net.bz2}), whose zones are matched by visum id, or by zone id if the zone has none; or a GeoJSON/GeoPackage given as object with \code{file}, \code{idProperty} (property with the zone id), and optionally \code{srid} and \code{layer} (GeoPackage table). \\
+\code{visumLocale} & Optional column names that differ from the mobiToppIO defaults, per table \code{connector}, \code{node}, \code{link}, \code{zone}, \code{polyZone}. \\
+\code{landUse}* & Land-use polygons with their type (\code{file}, \code{typeProperty}): GeoJSON, GeoPackage (\code{layer}), or the territories of a Visum net file (table \code{Gebiete}, \code{typeProperty} is one of its columns, e.g., \code{CODE\_LC}). \\
+\code{landUseWeights}* & Weight of each land-use type per purpose: \code{file} (CSV), \code{purposeColumn} (rows filtered by the purpose name, or by \code{label}), \code{typeColumn} (default \code{landUseType}), \code{weightColumn} (default \code{weight}); or inline \code{weights}. \\
+\code{network} & Road network for the road access: \code{file} (defaults to the zone file if that is a Visum net file), \code{srid}, and \code{roadAccess} (see below). \\
+\code{maxLateralDistance} & Maximum random distance in m beside the road for \code{addLateralDistance} (default 10). \\
+\code{buildings}* & Default building footprints for the building algorithms (\code{file}, \code{typeProperty}, e.g., the OSM \code{building} tag). \\
+\code{keepDrawnBuildings}* & \code{true} (default): a building can receive any number of locations; \code{false}: at most one. \\
+\code{keepDrawnBuildingsByType} & The same per building type, e.g., \code{house: false}. \\
+\code{attractivity} & CSV file of the zone attractivities (separator \code{;}): column \code{zoneId} and one column \code{Attractivity:<Purpose>} per purpose, e.g.\ \code{Attractivity:Work}, \code{Attractivity:Shopping\_Daily}. Required by \code{numberOfLocations} \code{ATTRACTIVITY\_UNIFORM} and \code{ATTRACTIVITY\_SCALED\_LOGNORMAL}; if the column of a purpose is missing, every zone gets attractivity 1 (with a warning). \\
+\bottomrule
+\end{tabular}
+\begin{minipage}{\linewidth}
+\footnotesize
+* Can be overwritten per purpose: \code{landUse} and \code{landUseWeights} by the purpose's own \code{landUse} and \code{landUseWeights}, \code{buildings} by \code{location.buildings} of the \code{BUILDINGS} and \code{BUILDINGS\_BY\_TYPE} placements, \code{keepDrawnBuildings} by \code{location.keepDrawnBuildings} of the \code{BUILDINGS} placement (\code{BUILDINGS\_BY\_TYPE} always uses the global settings per type). A purpose with \code{sameAs} takes them from the referenced purpose.
+\end{minipage}
+\caption{Global settings of the location generation config}
+\label{tab:fw-locations-global}
+\end{table}
+
+The option \code{network.roadAccess} decides which link a location is connected to (\cref{tab:fw-locations-roadaccess}).
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lp{12.5cm}@{}}
+\toprule
+\textbf{\code{roadAccess.by}} & \textbf{Link} \\
+\midrule
+\code{NEAREST\_MIDPOINT} & The link with the closest midpoint. \\
+\code{NEAREST\_LINK} (default) & The closest link of the whole network. \\
+\code{NEAREST\_LINK\_IN\_ZONE} & The closest link of the location's zone; \code{linkSelection}: \code{CONTAINED}, \code{TOUCHING} (default), or \code{MIN\_LENGTH\_IN\_ZONE} (with \code{minLengthInZone} in m); \code{roadPosition}: \code{NEAREST\_ON\_LINK} (default) or \code{WITHIN\_ZONE}. \\
+\bottomrule
+\end{tabular}
+\caption{Matching of locations to links}
+\label{tab:fw-locations-roadaccess}
+\end{table}
+
+\subsubsection{The Purpose Sections: \texttt{homeLocations} and \texttt{opportunities}}
+
+After defining default data sources and settings in the \code{global} section, the location generation is configured per purpose.
+Home locations are distinguished from the other purposes: home locations are created for every household produced by the population synthesis, while opportunities (activity locations with an attractivity weight) require a model that defines the number of opportunities per zone.
+
+Besides the number of opportunities, the location generation of a purpose specifies an algorithm that generates a coordinate, and whether and how the road access is computed.
+A road access is the point in the road network where agents enter or leave the street when traveling from or to a location.
+It is defined by a link id (the id of the road segment) and a relative position (value in $[0,1]$) along the link's length.
+\Cref{tab:fw-locations-purpose} lists the settings of a purpose.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lp{12.2cm}@{}}
+\toprule
+\textbf{Key} & \textbf{Meaning} \\
+\midrule
+\code{location.by} & Coordinate sampling / placement inside the zone (\cref{tab:fw-locations-placement}). \\
+\code{nearestRoadAccess} & \code{false} (default): no road access; \code{true}: road access to the matched link, the location keeps its coordinate; or an object with \code{snapToRoad} (the location is moved onto the road) and \code{addLateralDistance} (it is then moved beside the road by a random distance up to \code{global.maxLateralDistance}; requires \code{snapToRoad}). \\
+\code{landUse}, \code{landUseWeights} & Own land use and weights instead of the global ones. \\
+\code{numberOfLocations} & Opportunities only: the number of locations per zone (\cref{tab:fw-locations-number}). \\
+\code{sameAs} & Opportunities only: shares the location generation (placement, weights, road access, land use, building pools) of a purpose defined before; then \code{location}, \code{nearestRoadAccess}, \code{landUse}, and \code{landUseWeights} must not be set. \code{numberOfLocations} stays its own. \\
+\bottomrule
+\end{tabular}
+\caption{Settings of a purpose}
+\label{tab:fw-locations-purpose}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lp{10.5cm}@{}}
+\toprule
+\textbf{\code{numberOfLocations.by}} & \textbf{Number of opportunities per zone} \\
+\midrule
+\code{ATTRACTIVITY\_UNIFORM} & Zone attractivity of the purpose divided by \code{averageSize} (attractivity per location, default 1), rounded; at least one in zones with attractivity, none in zones without. The old name \code{ATTRACTIVITY} is still accepted. \\
+\code{ATTRACTIVITY\_SCALED\_LOGNORMAL} & The same number as \code{ATTRACTIVITY\_UNIFORM}, but the opportunities of a zone get different attractivities (see below); parameters \code{averageSize} (default 1) and \code{stdDeviation} (default 0.25). \\
+\code{CONSTANT} & \code{perZone} in every zone. \\
+\code{CSV} & From \code{file} with \code{zoneColumn} (default \code{zoneId}) and \code{countColumn} (default \code{count}); zones not listed get none. \\
+\bottomrule
+\end{tabular}
+\caption{Number of opportunities per zone}
+\label{tab:fw-locations-number}
+\end{table}
+
+Every opportunity has an attractivity (size).
+It weights the opportunities of a zone when a zone is replaced by an opportunity: in the long-term model for the fixed destinations (\code{assignOpportunities}), in the short-term model for the destination choice (\code{addOpportunityChoice}).
+It does not change which zones are chosen, only which opportunity of the chosen zone.
+
+\begin{itemize}
+    \item \code{ATTRACTIVITY\_UNIFORM}: the opportunities of a zone share its attractivity equally, each gets the zone attractivity divided by the number of opportunities.
+    \item \code{ATTRACTIVITY\_SCALED\_LOGNORMAL}: each opportunity draws a size $\exp(\sigma \cdot Z)$ with $Z \sim N(0,1)$ from a log-normal distribution, where $\sigma$ is \code{stdDeviation}. The sizes are then scaled so that they sum up to the zone attractivity; they are not rounded, so every opportunity keeps a positive attractivity. This gives a few large and many small opportunities, e.g.\ a few large employers or shopping centers among many small ones.
+    \begin{itemize}
+        \item \code{stdDeviation} is the standard deviation of the logarithm of the sizes. About two thirds of the sizes lie within $\exp(\pm\sigma)$ times their median: within 0.78 and 1.28 times for 0.25, 0.61 and 1.65 times for 0.5, and 0.37 and 2.72 times for 1.0. With 0, all opportunities get the same attractivity as with \code{ATTRACTIVITY\_UNIFORM}; negative values are rejected.
+        \item A zone with a single opportunity gives it the whole zone attractivity.
+        \item Random numbers: per zone and purpose, one number of the zone's random generator (\code{zoneRandom}) seeds the generator of the sizes, also in zones with one or no opportunity. The sizes are reproducible with the same seed, and changed attractivities do not shift the random numbers of other purposes or zones.
+    \end{itemize}
+    \item \code{CONSTANT} and \code{CSV}: every opportunity has attractivity 1.
+\end{itemize}
+
+\code{averageSize} must be positive; \code{stdDeviation} is only allowed with \code{ATTRACTIVITY\_SCALED\_LOGNORMAL} (\cref{listing:fw-locations-lognormal}).
+
+\begin{listing}[ht]
+\begin{minted}{yaml}
+opportunities:
+  WORK:
+    numberOfLocations:
+      by: ATTRACTIVITY_SCALED_LOGNORMAL
+      averageSize: 200      # number of locations = zone attractivity / 200
+      stdDeviation: 0.5     # sizes vary by about 0.6 to 1.65 times around their median
+    location: { by: AROUND_CENTROID, radius: 150 }
+\end{minted}
+\caption{Opportunities with log-normally distributed sizes}
+\label{listing:fw-locations-lognormal}
+\end{listing}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lp{12.5cm}@{}}
+\toprule
+\textbf{\code{location.by}} & \textbf{Placement} \\
+\midrule
+\code{AROUND\_CENTROID} & A random point within \code{radius} m (default 100) around the zone centroid, ignoring land use. \\
+\code{RANDOM\_IN\_LAND\_USE} & A land-use area of the zone drawn by weight (see below), then a uniform random point in it. \\
+\code{BUILDINGS} & A building inside the drawn land-use area; the location is its centroid. Optional \code{buildings} and \code{keepDrawnBuildings}. \\
+\code{BUILDINGS\_BY\_TYPE} & Like \code{BUILDINGS}, but only the \code{buildingTypes} given (comma separated, all if not set); keeping drawn buildings is set per type globally. \\
+\bottomrule
+\end{tabular}
+\caption{Placement / coordinate sampling of locations inside their zone}
+\label{tab:fw-locations-placement}
+\end{table}
+
+The land-use placements draw the land-use area by \code{area * weight(purpose, landUseType)}; if no area of the zone has a positive weight, by area only, and if the zone has no land use at all, the whole zone is used.
+
+\subsubsection{Example}
+
+The net of the example has zone polygons and the road network but no land use, so the locations are placed around the zone centroids and connected to the nearest road of their zone (\cref{listing:fw-locations-config}).
+
+\begin{listing}[ht]
+\begin{minted}{yaml}
+global:
+  srid: 25832
+  zones: data/network/rastatt.net.bz2   # zone polygons and road network
+  network:
+    roadAccess:
+      by: NEAREST_LINK_IN_ZONE
+      linkSelection: TOUCHING
+  attractivity: data/zone-repository/attractivities.csv
+
+homeLocations:
+  location:
+    by: AROUND_CENTROID
+    radius: 150
+  nearestRoadAccess:
+    snapToRoad: true
+    addLateralDistance: true
+
+opportunities:
+  WORK:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 200 }
+    location: { by: AROUND_CENTROID, radius: 150 }
+    nearestRoadAccess: { snapToRoad: true }
+  SHOPPING_DAILY:
+    numberOfLocations: { by: ATTRACTIVITY_UNIFORM, averageSize: 300 }
+    sameAs: WORK
+\end{minted}
+\caption{Location generation config of the tutorial (excerpt)}
+\label{listing:fw-locations-config}
+\end{listing}
+
+\subsection{Use in the Long-Term Model}
+\label{sec:fw-locations-longterm}
+
+\Cref{listing:fw-locations-longterm} shows the steps of the location generation in the long-term model.
+\begin{itemize}
+    \item \code{generateOpportunities} generates the opportunities of all purposes of \code{opportunities} and returns a \code{LocationIndex} (opportunities by purpose and zone, plus the zone centroids).
+    \item \code{assignHouseholdLocations(purpose, locations)} generates one location per household of a zone and stores its id in the household (\code{household.attributes.location}).
+    \item The fixed destination locators (\code{MetricBasedClosestLocation}, \code{CommunityBasedGroupLocator}, \code{MetricBandwidthLocator}, \dots) work on zones. They get the centroids of the zones with opportunities (\code{centroidsOfZonesWith}); otherwise \code{assignOpportunities} fails for a zone without opportunity of the purpose.
+    \item \code{assignOpportunities} replaces every fixed destination that is a zone centroid by an opportunity of its purpose in that zone, weighted by attractivity, with the random generator of the person. Specific locations are kept.
+\end{itemize}
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+PopulationSynthesis(...).execute {
+    // 1. the location service of the config; input files are read on first use, each once
+    val config = LocationGenerationConfig.read(Path("location-generation.yaml"))
+    val locations = config.createLocationService(
+        zones = zones,                          // Zone<Z> with Z : HasRegionType
+        purposeOf = TutorialActivity::valueOf,  // purpose names of the config -> activity types
+        repository = locationRepository,        // the generated locations are added here
+        zoneRandom = randomProvider::provideFor // one random generator per zone, reproducible
+    )
+    // 2. all opportunities, before the fixed destinations
+    val opportunities = generateOpportunities(locations)   // LocationIndex of opportunities and centroids
+    // 3. candidate zones of the fixed destinations: the zones with opportunities of the purpose
+    val workPlaces = opportunities.centroidsOfZonesWith(TutorialActivity.WORK).map { it.id }
+
+    synthesize(...) {
+        ...
+        assignHouseholdLocations(TutorialActivity.HOME, locations)  // one home location per household
+        ...
+        assignFixedDestinations { work { ... potentialLocations = workPlaces ... } }  // chooses zones
+    }
+    // 4. replace each chosen zone by an opportunity of the purpose in it, drawn by attractivity
+    assignOpportunities(opportunities)
+
+    writeStandardOutputCSV(...)                                     // includes location.csv
+}
+\end{minted}
+\caption{Location generation in the long-term model}
+\label{listing:fw-locations-longterm}
+\end{listing}
+
+\subsection{Output Data Format}
+\label{sec:fw-locations-output}
+
+\code{location.csv} (semicolon separated) contains all locations of the location repository: zone centroids, home locations, and opportunities (\cref{tab:fw-locations-csv}).
+The other output files reference the locations by id (\cref{tab:fw-locations-references}).
+The legacy \code{opportunity.csv} is still written for evaluation; the short-term model does not read it.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}llp{12cm}@{}}
+\toprule
+\textbf{Column} & \textbf{Type} & \textbf{Meaning} \\
+\midrule
+\code{id} & Long & Location id (zone id and local id). \\
+\code{x}, \code{y} & Double & Longitude and latitude, WGS84. \\
+\code{road\_id} & Long & Id of the link the location is connected to. A negative id is the opposite direction of the Visum link; \code{Long.MIN\_VALUE} (\code{-9223372036854775808}) means no road access, e.g., for zone centroids and purposes without \code{nearestRoadAccess}. \\
+\code{road\_pos} & Double & Position on the link as share of its length, $[0,1]$. \\
+\code{purpose} & Int & Activity type code of an opportunity, empty for other locations. \\
+\code{attractivity} & Double & Attractivity of an opportunity, empty for other locations. \\
+\bottomrule
+\end{tabular}
+\caption{Columns of \code{location.csv}}
+\label{tab:fw-locations-csv}
+\end{table}
+
+\begin{minted}[breakanywhere]{text}
+id;x;y;road_id;road_pos;purpose;attractivity
+410236485632;8.203092575073242;48.85721969604492;-9223372036854775808;0.5;;
+410236485633;8.20126227183112;48.85790459526648;25211;0.5022592064971209;1;198.32571428571427
+\end{minted}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.2cm}p{8cm}@{}}
+\toprule
+\textbf{File} & \textbf{Column} & \textbf{Content} \\
+\midrule
+\code{household.csv} (legacy) & \code{homeLocation} & Location id of the home (\code{homeX}/\code{homeY} are 0). \\
+\code{fixeddestination.csv} (legacy) & \code{location} & Location id of the fixed destination (\code{locationX}/\code{locationY} are 0). \\
+\code{fixeddestinations.csv} (modern) & \code{locationId}, \code{locationZoneId} & Location id and its zone. \\
+\bottomrule
+\end{tabular}
+\caption{Location references in the other output files}
+\label{tab:fw-locations-references}
+\end{table}
+
+\subsection{Parsing in the Short-Term Model}
+\label{sec:fw-locations-shortterm}
+
+The short-term model loads the locations right after the zones (\cref{listing:fw-locations-shortterm}).
+\begin{itemize}
+    \item \code{locationCsv()} reads \code{sourceFiles.locationCSV} with the \code{LocationCsvParser}: the zone of a location is taken from its id, the coordinate is WGS84 (\code{x} = longitude), and the road access is read from \code{road\_id} and \code{road\_pos}. Rows with a \code{purpose} become \code{OpportunityLocation}s; decoding the purpose code requires a config with activity types (\code{ActivityTypesConfig}). Files without the \code{purpose} column are read as plain locations.
+    \item \code{addZoneCentroids()} adds the zone centroids, so that zone-level destinations are found in the location repository. Files of the synthesis already contain them; adding them again replaces them.
+    \item Households and fixed destinations reference locations by id. Legacy files with coordinates instead of ids still work: the parser creates a new location per row. If such a file is read from its binary cache, the created locations are restored from a companion cache file (\code{CachedCreatedLocations}).
+    \item \code{addOpportunityChoice()} wraps the destination choice model (\code{withOpportunityChoice}): the model selects a zone, then an opportunity of the trip purpose in that zone is drawn weighted by attractivity, with the same random generator. If the zone has no opportunity of the purpose, the zone centroid is kept. Filters have to be added to the destination choice model before this step.
+    \item Activities therefore take place at specific locations: \code{getLocation(activity.location).position} is the coordinate of the home, the fixed destination, or the chosen opportunity.
+\end{itemize}
+
+\begin{listing}[ht]
+\begin{minted}{kotlin}
+zones(sealed = true) {
+    loadZones(zoneCsv())
+}
+locations(sealed = true) {
+    loadLocations(locationCsv())   // location.csv in sourceFiles.dataRepo, cached binary
+    addZoneCentroids()             // centroid location of every zone (local id 0)
+}
+households {
+    loadHouseholds(householdCsv())   // homeLocation: a location id of location.csv
+    assignHouseholdLocation()        // keeps specific locations, only zone-level homes get a new location
+}
+persons {
+    plannedActivities {
+        loadActivities(plannedActivityCsv())
+        fixedDestinations(homeActivity = TutorialActivity.HOME, fixedDestinationCsv())   // location ids
+    }
+}
+loadDestinationChoiceModel(::tutorialDestinationChoiceModelWith)   // chooses zones
+addOpportunityChoice()                                            // then an opportunity in the zone
+\end{minted}
+\caption{Loading the locations in the short-term model}
+\label{listing:fw-locations-shortterm}
+\end{listing}
+
+The binary caches (e.g., \code{results/short-term/cache}) are not compatible across framework versions and have to be deleted after an update.
 
 %==================================================================================================
 \section{Results: Plots and CSV Output}
