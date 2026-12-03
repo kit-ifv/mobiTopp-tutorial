@@ -19,7 +19,7 @@ abstract class CharacteristicMapperChoiceModel<A, C, D> : FixedChoiceModel<A, C>
     override fun select(): A = context(characteristicConverter()) { delegateChoiceModel.select() }
 
     context(_: C, random: Random)
-    override fun select(choices: Set<A>): A =
+    override fun select(choices: List<A>): A =
         context(characteristicConverter()) { delegateChoiceModel.select(choices) }
 
     context(_: C, random: Random)
@@ -27,7 +27,7 @@ abstract class CharacteristicMapperChoiceModel<A, C, D> : FixedChoiceModel<A, C>
         context(characteristicConverter()) { delegateChoiceModel.selectFiltered(filter) }
 
     context(_: C, random: Random)
-    override fun selectInjected(choices: Set<A>, injections: Map<A, (Double) -> Double>): A =
+    override fun selectInjected(choices: List<A>, injections: Map<A, (Double) -> Double>): A =
         context(characteristicConverter()) { delegateChoiceModel.selectInjected(choices, injections) }
 
     context(_: C)

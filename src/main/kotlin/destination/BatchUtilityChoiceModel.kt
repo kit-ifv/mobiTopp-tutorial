@@ -52,9 +52,10 @@ abstract class BatchUtilityChoiceModel<C, P, A>(
     override fun select(): A = selectInternal(utilitiesArray()) { choices }
 
     context(_: C, random: Random)
-    override fun select(choices: Set<A>): A {
+    override fun select(choices: List<A>): A {
         if (choices.size == 1) return choices.first()
-        return selectInternal(utilitiesArray().mask { it in choices }) { choices }
+        val allowed = choices.toSet()
+        return selectInternal(utilitiesArray().mask { it in allowed }) { choices }
     }
 
     context(_: C, random: Random)
@@ -63,9 +64,10 @@ abstract class BatchUtilityChoiceModel<C, P, A>(
     }
 
     context(_: C, random: Random)
-    override fun selectInjected(choices: Set<A>, injections: Map<A, (Double) -> Double>): A {
+    override fun selectInjected(choices: List<A>, injections: Map<A, (Double) -> Double>): A {
         if (choices.size == 1) return choices.first()
-        val utilities = utilitiesArray().mask { it in choices }
+        val allowed = choices.toSet()
+        val utilities = utilitiesArray().mask { it in allowed }
         injections.forEach { (alternative, operation) ->
             val idx = getIndex(alternative)
             utilities[idx] = operation(utilities[idx])

@@ -164,7 +164,7 @@ fun main() {
         synthesize(zoneMapping::getValue) {
             val hierarchicDistribution = HierarchicDistribution(
                 ruleProvider = ruleProviderWithHierarchy,
-                seedHouseholds = surveyHouseholds,
+                seedElements = surveyHouseholds,
                 config = HierarchicDistributionConfig()
             )
 
